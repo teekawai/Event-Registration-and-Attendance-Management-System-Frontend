@@ -21,7 +21,7 @@ Related skills: `/create-pr` (prepare and open a PR), `/review-pr <number>` (rev
 ## 1. Workflow for one task
 
 ```
-issue → branch from latest main → code + tests → local checks (= CI) → commits → push → PR → review → Squash and merge → delete branch
+issue → branch from latest main → code + tests → local checks (= CI) → commits → push → PR → self-review in a new session → teammate review → Squash and merge → delete branch
 ```
 
 1. **Issue first.** Every task has an issue with an assignee. If there is none, ask the user for the issue number – never invent one.
@@ -34,6 +34,7 @@ issue → branch from latest main → code + tests → local checks (= CI) → c
 3. **Task given as an FR code** (e.g. "làm FR-PA-04"): before writing code, read the use case `doc/srs/use-cases/FR-PA-04-*.md` (the "Giao diện" and data sections), the BRs it references, and the endpoints in `doc/api-contract.md` – all in the Backend repo (local clone next to this one, or `gh api repos/<owner>/Event-Registration-and-Attendance-Management-System-Backend/contents/doc/...`).
 4. **Run the local checks (section 4) before pushing.** Do not ask for review while CI is red.
 5. **Open the PR** with `/create-pr`.
+6. **Self-review in a fresh session:** open a new Claude Code session and run `/review-pr <n>`. Never review in the session that wrote the code. Then ask a teammate to review.
 
 ## 2. Commits (Conventional Commits)
 

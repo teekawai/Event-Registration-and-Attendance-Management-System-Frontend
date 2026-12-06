@@ -24,7 +24,6 @@ Chia theo tầng (Tuấn chốt 06/12): cặp BE là Tuấn + Đạo, cặp FE l
 
 - Quy ước API chung (H2): format lỗi, phân trang, enum, ngày giờ
 - JSON mẫu cho endpoint (H6, ai viết **chưa chốt**)
-- Review PR BE của nhau
 
 **Tuấn**
 
@@ -94,7 +93,6 @@ Tuấn 23 use case, Đạo 19 use case vì Đạo còn CI/CD và deploy.
 **Việc chung của cặp**
 
 - Thống nhất layout, component dùng chung và cách hiện lỗi, loading, danh sách rỗng
-- Review PR FE của nhau
 
 **Khải** (màn hình dùng API của Tuấn)
 
@@ -198,30 +196,19 @@ Tuần 1 xong hàng rào và đăng nhập được trên bản deploy, tuần 2
 
 ## CI/CD và deploy
 
-Đạo chịu trách nhiệm chính. Tech stack đã chốt 06/12: ASP.NET Core Web API, SQL Server, React (JavaScript). Nền tảng deploy cho API, FE và SQL Server **chưa chốt**; thầy chỉ yêu cầu cả hai tầng chạy trên URL thật, không phải localhost.
+Đạo chịu trách nhiệm chính. Tech stack đã chốt 06/12: ASP.NET Core Web API, SQL Server, React (TypeScript). Nền tảng deploy cho API, FE và SQL Server **chưa chốt**; thầy chỉ yêu cầu cả hai tầng chạy trên URL thật, không phải localhost.
 
 | Bước | Khi nào chạy | Nội dung | Người làm | Xong trước |
 | --- | --- | --- | --- | --- |
 | Chạy local | Khi code | `docker compose` dựng API + SQL Server + FE giống môi trường thật | Đạo | M1 |
 | CI trên PR | Mọi PR vào `main` | BE: build + test; FE: lint + build; PR đỏ thì không merge | Đạo | M1 |
 | Branch protection | Luôn bật | Bắt buộc PR + 1 approve + CI xanh, cả hai repo | Đạo | M1 |
-| CD khi merge `main` | Sau mỗi merge | Build image, chạy migration, deploy API và FE | Đạo (Tuấn review bước migration) | M1 |
-| Secret và cấu hình | Khi dựng môi trường | Chuỗi kết nối DB, khóa ký token, CORS để trong secret, không commit | Đạo (Hiển review) | M1 |
+| CD khi merge `main` | Sau mỗi merge | Build image, chạy migration, deploy API và FE | Đạo | M1 |
+| Secret và cấu hình | Khi dựng môi trường | Chuỗi kết nối DB, khóa ký token, CORS để trong secret, không commit | Đạo | M1 |
 | Kiểm tra sau deploy | Sau mỗi deploy | Gọi `/health` và Swagger trên URL thật; seed dữ liệu demo | Đạo | M2 |
 | Ổn định khi nộp | Tuần 3 | Backup DB, kiểm tra demo end-to-end trên URL thật, README cách chạy và deploy | Đạo + cả nhóm | M3 |
 
-## Review chéo và peer feedback
-
-Mỗi PR cần 1 approve trước khi merge. Cách ghép người review dưới đây là đề xuất, **chưa chốt**.
-
-| Loại PR | Người review |
-| --- | --- |
-| BE của Tuấn | Đạo |
-| BE của Đạo | Tuấn |
-| FE của Hiển | Khải |
-| FE của Khải | Hiển |
-| CI/CD, Docker, deploy | Tuấn |
-| Đăng nhập, phân quyền, XML (cả BE và FE) | Hiển review thêm về bảo mật |
+## Peer feedback
 
 - Họp review mỗi Chủ nhật (06/12, 13/12, 20/12), biên bản trong `docs/meetings/`.
 - Mỗi tuần mỗi người mở 1 issue nhãn `feedback` góp ý cho một thành viên khác, để thầy thấy peer review.
@@ -233,9 +220,8 @@ Những điểm dưới đây cần cả nhóm quyết; ai quyết xong thì s�
 - [ ] (H2, hạn 07/12) Format lỗi, phân trang, enum, ngày giờ chung cho mọi API
 - [ ] Ai giữ nhóm use case nào trong mỗi cặp (đã chốt chia theo tầng)
 - [ ] Ngày M1, M2, M3
-- [ ] Cách ghép người review
 - [ ] Nền tảng deploy cho API, FE và SQL Server
 - [ ] (H6) Ai viết JSON mẫu: FE tự viết nháp rồi BE duyệt, hay BE viết
 - [ ] Seed dữ liệu: để sau, chưa chốt thời điểm
 
-Đã chốt ngày 06/12 (Tuấn): đăng nhập bằng JWT stateless có refresh token; email duy nhất toàn hệ thống, một email một vai trò; Organiser tạo tài khoản Staff/Speaker bằng email do Organiser tự nhập, dùng lại được cho nhiều sự kiện; liên hệ qua Organiser, không có thông tin liên hệ theo sự kiện; chứng nhận cấp cho người có tham gia sự kiện; chia việc theo tầng; bản phân công gốc nằm trong repo. Tạm thời không chia lại tải.
+Đã chốt ngày 06/12 (Tuấn): đăng nhập bằng JWT stateless có refresh token; email duy nhất toàn hệ thống, một email một vai trò; Organiser tạo tài khoản Staff/Speaker bằng email do Organiser tự nhập, dùng lại được cho nhiều sự kiện; liên hệ qua Organiser, không có thông tin liên hệ theo sự kiện; chứng nhận cấp cho người có tham gia sự kiện; chia việc theo tầng; bản phân công gốc nằm trong repo; FE dùng React TypeScript; không phân cặp review chéo. Tạm thời không chia lại tải.

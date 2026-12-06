@@ -9,6 +9,13 @@ Base rules: `/contribute`. Talk to the user in Vietnamese; review comments are w
 
 The lecturer grades **peer review evidence**: every review has at least one specific comment (never just "LGTM") and is posted from the reviewer's (the user's) account. Never merge. Never approve unless the user explicitly says so.
 
+## 0. Fresh session only
+
+A review must not run in the session that wrote the code: that session carries the author's context and assumptions and tends to miss its own mistakes.
+
+- If this conversation created or edited files that are in the PR (or opened the PR with `/create-pr`), **stop**. Tell the user to open a new Claude Code session (new terminal running `claude`, or `/clear`) and run `/review-pr <n>` there.
+- Self-review (the user is the PR author) is encouraged before asking a teammate, but only in a fresh session, posted as a comment. It never replaces the teammate's approval.
+
 ## 1. Gather the PR
 
 PR number from the argument; otherwise the PR of the current branch (`gh pr view --json number`).

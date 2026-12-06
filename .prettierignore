@@ -1,0 +1,6 @@
+build/
+.react-router/
+coverage/
+package-lock.json
+.agents/
+*.md

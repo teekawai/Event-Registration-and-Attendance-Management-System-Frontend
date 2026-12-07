@@ -1,0 +1,34 @@
+# FR-OR-10: Xét điều kiện chứng nhận
+
+- **Actor:** Organiser, Admin
+- **Tiền điều kiện:** Sự kiện thuộc Organiser này. Xem được ở mọi trạng thái; chỉ `Completed` mới có người đủ điều kiện.
+- **Quy tắc liên quan:** [BR-34](../01-business-rules.md)
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+
+## Luồng chính
+1. Organiser mở tab Chứng nhận.
+2. Hệ thống hiện mỗi người tham gia của sự kiện (có ít nhất 1 lượt `Confirmed`/`Attended`/`Absent`): số phiên có mặt, đủ/chưa đủ, đã cấp chưa.
+3. Đầu trang: số người đủ điều kiện, số đã cấp.
+4. Lọc đủ/chưa đủ, tìm theo tên/email, sắp xếp theo tên.
+
+## Luồng thay thế / lỗi
+- 2a. Sự kiện chưa `Completed` → mọi dòng `eligible = false` (xem trước), có thông báo "Chỉ xét sau khi sự kiện hoàn thành".
+
+## Dữ liệu
+| Trường | Kiểu | Bắt buộc | Ràng buộc |
+|---|---|---|---|
+| `eligible` | bool |  | Bỏ trống = tất cả |
+| `q` | string |  | Tên/email |
+| `sort` | string |  | `fullName` |
+
+## Giao diện (web)
+- Tab "Chứng nhận" trong `/organiser/events/:id`.
+
+## API
+Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
+- #46 `GET /events/{eventId}/certificates/eligibility`
+
+## Tiêu chí chấp nhận
+- [ ] Given người có 0 lượt `Attended` trong sự kiện `Completed`, Then chưa đủ điều kiện
+- [ ] Given người có 1 `Attended` + 1 `Waitlisted`, Then chỉ lượt Attended được tính (Waitlisted không tính, BR-34)
+- [ ] Given người còn 1 lượt `Confirmed` chưa chốt điểm danh, Then lượt đó tính như vắng (BR-34)

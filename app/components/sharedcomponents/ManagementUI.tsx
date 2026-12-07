@@ -1,0 +1,154 @@
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { Form, Link, useFetcher, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
+import { statuses, type Page, type Status } from "../../management/contracts";
+
+export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return <header className="mg-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</header>;
+}
+
+export function StatusBadge({ status }: { status: Status }) {
+  return <span className={"mg-badge mg-" + status}>{statuses[status]}</span>;
+}
+
+export function Table({ headers, children, empty = "Không có dữ liệu." }: { headers: ReactNode[]; children?: ReactNode; empty?: ReactNode }) {
+  return (
+    <div className="mg-table" role="region" aria-label="Bảng dữ liệu" tabIndex={0}>
+      <table><thead><tr>{headers.map((cell, index) => <th scope="col" key={index}>{cell}</th>)}</tr></thead>
+        <tbody>{children || <tr><td colSpan={headers.length}>{empty}</td></tr>}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function FilterBar({ children, hasSort = false }: { children: ReactNode; hasSort?: boolean }) {
+  const [params] = useSearchParams();
+  const submit = useSubmit();
+  const { state } = useNavigation();
+  return (
+    <Form className="mg-filters" method="get" key={params.toString()} aria-label="Bộ lọc"
+      onChange={event => {
+        if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && event.target.type === "date")) {
+          submit(event.currentTarget, { replace: true });
+        }
+      }}>
+      {!hasSort && params.has("sort") && <input type="hidden" name="sort" value={params.get("sort") ?? ""} />}
+      {params.has("pageSize") && <input type="hidden" name="pageSize" value={params.get("pageSize") ?? ""} />}
+      {children}
+      <button className="mg-btn" type="submit" disabled={state !== "idle"}>Lọc</button>
+      {Array.from(params.keys()).some(key => !["sort", "page", "pageSize"].includes(key)) && <Link className="mg-link" to="?">Xóa bộ lọc</Link>}
+    </Form>
+  );
+}
+
+export function SortLink({ field, children, defaultSort }: { field: string; children: ReactNode; defaultSort: string }) {
+  const [params] = useSearchParams();
+  const current = params.get("sort") ?? defaultSort;
+  const next = new URLSearchParams(params);
+  next.delete("page");
+  next.set("sort", current === field ? "-" + field : field);
+  return <Link to={"?" + next} className="mg-sort" aria-label={String(children) + (current === field ? ", đang tăng dần" : current === "-" + field ? ", đang giảm dần" : ", sắp xếp")}>
+    {children}{current === field ? " ↑" : current === "-" + field ? " ↓" : ""}
+  </Link>;
+}
+
+export function Pagination({ page, noun }: { page: Page<unknown>; noun: string }) {
+  const [params] = useSearchParams();
+  const last = Math.max(1, Math.ceil(page.total / page.pageSize));
+  const firstRow = page.total ? (page.page - 1) * page.pageSize + 1 : 0;
+  const lastRow = Math.min(page.total, page.page * page.pageSize);
+  const indexes = Array.from({ length: last }, (_, index) => index + 1)
+    .filter(index => index === 1 || index === last || Math.abs(index - page.page) <= 1);
+  return <footer className="mg-pages">
+    <span>{firstRow}–{lastRow} trong {page.total} {noun}</span>
+    <nav aria-label="Phân trang">
+      {indexes.map(index => {
+        const query = new URLSearchParams(params);
+        query.set("page", String(index));
+        return <Link key={index} to={"?" + query} aria-label={`Trang ${index}`} aria-current={index === page.page ? "page" : undefined}>{index}</Link>;
+      })}
+    </nav>
+  </footer>;
+}
+
+type FieldProps = ComponentProps<"input"> & { label: string; error?: string };
+export function Field({ label, error, ...input }: FieldProps) {
+  const id = useId();
+  return <label className="mg-field" htmlFor={id}>
+    <span>{label}{input.required ? " *" : ""}</span>
+    <input {...input} id={id} aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined} />
+    {error && <span className="mg-field-error" id={id + "-error"}>{error}</span>}
+  </label>;
+}
+
+export function SelectField({ label, error, children, ...props }: ComponentProps<"select"> & { label: string; error?: string }) {
+  const id = useId();
+  return <label className="mg-field" htmlFor={id}><span>{label}{props.required ? " *" : ""}</span>
+    <select {...props} id={id} aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined}>{children}</select>
+    {error && <span className="mg-field-error" id={id + "-error"}>{error}</span>}
+  </label>;
+}
+
+export function TextArea({ label, error, ...props }: ComponentProps<"textarea"> & { label: string; error?: string }) {
+  const id = useId();
+  return <label className="mg-field" htmlFor={id}><span>{label}{props.required ? " *" : ""}</span>
+    <textarea {...props} id={id} aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined} />
+    {error && <span className="mg-field-error" id={id + "-error"}>{error}</span>}
+  </label>;
+}
+
+export type ActionFeedback = { ok?: boolean; message?: string; fields?: Record<string, string>; status?: number };
+
+export function ActionDialog({ title, submit, intent, children, close, destructive, onSuccess }: {
+  title: string; submit: string; intent: string; close: () => void; destructive?: boolean;
+  children: (fields: Record<string, string>) => ReactNode; onSuccess?: (message?: string) => void;
+}) {
+  const fetcher = useFetcher<ActionFeedback>();
+  const { revalidate } = useRevalidator();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const lastFeedback = useRef<ActionFeedback | undefined>(undefined);
+  const titleId = useId();
+  const busy = fetcher.state !== "idle";
+  useEffect(() => {
+    const element = dialog.current;
+    const trigger = document.activeElement;
+    element?.showModal();
+    return () => {
+      element?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+  useEffect(() => {
+    if (busy || !fetcher.data || lastFeedback.current === fetcher.data) return;
+    lastFeedback.current = fetcher.data;
+    if (fetcher.data.ok) {
+      onSuccess?.(fetcher.data.message);
+      close();
+    } else {
+      dialog.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      if (fetcher.data.status === 422 || fetcher.data.status === 404) void revalidate();
+    }
+  }, [busy, close, fetcher.data, onSuccess, revalidate]);
+
+  return <dialog ref={dialog} className="mg-dialog" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <h2 id={titleId}>{title}</h2>
+    <fetcher.Form method="post" noValidate>
+      <input type="hidden" name="intent" value={intent} />
+      <div className="mg-form-stack">{children(fetcher.data?.fields ?? {})}</div>
+      {fetcher.data?.message && !fetcher.data.ok && <p className="mg-error" role="alert">{fetcher.data.message}</p>}
+      <div className="mg-dialog-actions">
+        <button type="button" className="mg-btn" onClick={close} disabled={busy}>{destructive ? "Giữ lại" : "Hủy"}</button>
+        <button className={"mg-btn " + (destructive ? "mg-danger" : "mg-primary")} type="submit" disabled={busy}>{busy ? "Đang lưu…" : submit}</button>
+      </div>
+    </fetcher.Form>
+  </dialog>;
+}
+
+export function AccountFields({ fields, organiser }: { fields: Record<string, string>; organiser?: boolean }) {
+  return <>
+    <Field label={organiser ? "Họ tên người đại diện" : "Họ và tên (khi tạo mới)"} name="fullName" required={organiser} error={fields.fullName} />
+    <Field label="Email" name="email" type="email" autoComplete="off" required error={fields.email} />
+    <Field label={organiser ? "Mật khẩu" : "Mật khẩu (khi tạo mới)"} name="password" type="password" autoComplete="new-password" required={organiser} error={fields.password} />
+    <div className="mg-fields"><Field label="Tên đơn vị" name="organization" required={organiser} error={fields.organization} />
+      <Field label="Số điện thoại" name="phone" type="tel" error={fields.phone} /></div>
+  </>;
+}

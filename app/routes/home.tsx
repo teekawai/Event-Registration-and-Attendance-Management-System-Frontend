@@ -1,13 +1,15 @@
+import { redirect } from "react-router";
+import { roleHome } from "../auth/auth";
+import { currentSession } from "../auth/mock-auth.server";
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
 
-export function meta(_args: Route.MetaArgs) {
-  return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
-  ];
+export async function loader({ request }: Route.LoaderArgs) {
+  const { user } = await currentSession(request);
+  return redirect(user ? roleHome[user.role] : "/login", {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export default function Home() {
-  return <Welcome />;
+  return null;
 }

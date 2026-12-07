@@ -1,10 +1,12 @@
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -25,7 +27,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="vi">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -46,6 +48,9 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const location = useLocation();
+  const area = location.pathname.startsWith("/admin") ? "/admin/events"
+    : location.pathname.startsWith("/organiser") ? "/organiser/events" : undefined;
   let message = "Oops!";
   let details = "An unexpected error occurred.";
   let stack: string | undefined;
@@ -53,7 +58,15 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? "404" : "Error";
     details =
-      error.status === 404 ? "The requested page could not be found." : error.statusText || details;
+      error.status === 404
+        ? "The requested page could not be found."
+        : error.statusText || details;
+    if (area) {
+      const data: unknown = error.data;
+      message = error.status === 404 ? "Không tìm thấy dữ liệu" : "Không thể tải dữ liệu";
+      details = typeof data === "object" && data && "message" in data && typeof data.message === "string"
+        ? data.message : "Vui lòng thử lại.";
+    }
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;
@@ -63,6 +76,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="pt-16 p-4 container mx-auto">
       <h1>{message}</h1>
       <p>{details}</p>
+      {area && <div className="mt-5 flex flex-wrap gap-5">
+        <Link className="underline" to={area}>Về danh sách sự kiện</Link>
+        <Link className="underline" to={location.pathname + location.search} reloadDocument>Thử lại</Link>
+      </div>}
       {stack && (
         <pre className="w-full p-4 overflow-x-auto">
           <code>{stack}</code>

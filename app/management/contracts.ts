@@ -1,0 +1,69 @@
+import type { Role } from "../auth/auth";
+
+export const statuses = {
+  Draft: "Bản nháp",
+  Published: "Đã công bố",
+  RegistrationClosed: "Đã đóng đăng ký",
+  Completed: "Đã hoàn tất",
+  Cancelled: "Đã hủy",
+} as const;
+export type Status = keyof typeof statuses;
+export type Actor = { email: string; fullName: string; role: Role };
+export type User = Actor & { id: number; phone?: string; organization?: string; createdAt: string };
+export type Category = { id: number; name: string; description: string; eventCount: number };
+export type Venue = { id: number; name: string; address: string; capacity: number };
+export type EventInput = {
+  name: string; description: string; categoryId: number; organiserId: number;
+  startAt: string; endAt: string; registrationDeadline: string;
+};
+export type Event = EventInput & {
+  id: number; categoryName: string; organiserName: string; status: Status; createdAt: string;
+};
+export type SessionInput = { title: string; venueId: number; startAt: string; endAt: string; capacity: number };
+export type Session = SessionInput & {
+  id: number; venueName: string; confirmed: number; waitlisted: number; attended: number; registrations: number; speakers: User[];
+};
+export type Change = { from: Status | null; to: Status; at: string; by: string; note: string };
+export type EventDetail = { event: Event; sessions: Session[]; staff: User[]; history: Change[]; transitions: Status[] };
+export type AssignedSession = Pick<Session, "id" | "title" | "startAt" | "endAt"> & { eventName: string };
+export type AccountInput = { fullName: string; email: string; password: string; organization: string; phone: string };
+export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
+
+export type Command =
+  | { kind: "createOrganiser"; input: AccountInput }
+  | { kind: "saveCategory"; id?: number; input: Pick<Category, "name" | "description"> }
+  | { kind: "saveVenue"; id?: number; input: Omit<Venue, "id"> }
+  | { kind: "deleteCategory" | "deleteVenue" | "deleteEvent"; id: number }
+  | { kind: "saveEvent"; id?: number; input: EventInput }
+  | { kind: "transition"; id: number; status: Status; note: string }
+  | { kind: "saveSession"; eventId: number; id?: number; input: SessionInput }
+  | { kind: "deleteSession"; eventId: number; id: number }
+  | { kind: "assign"; eventId: number; sessionId?: number; input: AccountInput }
+  | { kind: "unassign"; eventId: number; sessionId?: number; id: number };
+
+export interface ManagementGateway {
+  listEvents(query: URLSearchParams): Promise<Page<Event>>;
+  listUsers(query: URLSearchParams): Promise<Page<User>>;
+  listCategories(): Promise<Category[]>;
+  listVenues(query: URLSearchParams): Promise<Page<Venue>>;
+  organiserOptions(): Promise<User[]>;
+  eventDetail(id: number): Promise<EventDetail>;
+  assignedSessions(): Promise<AssignedSession[]>;
+  execute(command: Command): Promise<{ id?: number }>;
+}
+
+export class ManagementError extends Error {
+  constructor(public status: number, message: string, public fields: Record<string, string> = {}) {
+    super(message);
+  }
+}
+
+export function localDateTime(utc: string) {
+  return utc ? new Date(Date.parse(utc) + 7 * 3_600_000).toISOString().slice(0, 19) : "";
+}
+
+export function displayDate(utc: string) {
+  return new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(utc));
+}

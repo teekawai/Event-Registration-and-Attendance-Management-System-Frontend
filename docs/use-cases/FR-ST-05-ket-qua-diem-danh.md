@@ -1,0 +1,26 @@
+# FR-ST-05: Kết quả điểm danh
+
+- **Actor:** Staff (Organiser, Admin, Speaker cũng gọi được API)
+- **Tiền điều kiện:** Có quyền với phiên.
+- **Quy tắc liên quan:** [BR-04](../01-business-rules.md)
+- **Quyền:** Admin, Organiser own, Staff own, Speaker own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+
+## Luồng chính
+1. Không có màn riêng: số liệu hiển thị trong FR-ST-01 và FR-ST-02.
+2. Gồm: sức chứa, `Confirmed` (chưa điểm danh), `Attended`, `Absent`, `Waitlisted`, `Cancelled`, tỷ lệ có mặt.
+
+## Luồng thay thế / lỗi
+- Mẫu số `attended + absent` = 0 → `attendanceRate = null`, FE hiện "–".
+
+## Dữ liệu
+Không có dữ liệu nhập.
+
+## Giao diện (web)
+- Thẻ số liệu trên `/staff/sessions` và `/staff/sessions/:id`.
+
+## API
+Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
+- #43 `GET /sessions/{sessionId}/attendance/summary`
+
+## Tiêu chí chấp nhận
+- [ ] Given 90 có mặt, 7 vắng, Then `attendanceRate = 92.78`

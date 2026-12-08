@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1 và Phase 2 đã có bản mock cho 15 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 3–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
 
@@ -60,6 +60,17 @@ Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-gia
 
 ## Giai đoạn 3 · Đăng ký phiên và danh sách chờ
 
+**Đã triển khai ở mức mock** theo [đặc tả Giai đoạn 3](./interfaces-design/SEvent-Giai-doan-3-Dang-ky-phien-va-danh-sach-cho.docx). Bảng [đối chiếu đặc tả](./agent-history/phase-3-doi-chieu-dac-ta.md) ghi từng yêu cầu, bằng chứng và điểm cần backend xác nhận. Cách chia việc và nhật ký nằm trong [kế hoạch multi-agent](./agent-history/phase-3-ke-hoach-multi-agent.md).
+
+| Mã use case | Phần có thể dùng thử |
+| --- | --- |
+| FR-PA-02, FR-PA-03 | `/events` cho khách và mọi role: thẻ 3/2/1 cột, tìm, lọc loại, khoảng ngày, sắp xếp. `/events/:id`: thông tin, liên hệ, phiên có địa điểm, diễn giả, số chỗ và số người chờ. Draft/Cancelled trả 404. |
+| FR-PA-04 | Đăng ký từng phiên: mã khi Confirmed, số thứ tự khi Waitlisted, lỗi đăng ký lặp, trùng giờ (có tên phiên), đóng đăng ký, lỗi mạng tại thẻ phiên. Khách đăng nhập xong quay về đúng phiên. |
+| FR-PA-05, FR-PA-06 | `/me/registrations`: mã cỡ lớn, lọc, sắp xếp, hủy theo `canCancel`, drawer chi tiết lượt của mình, nút Làm mới. |
+| FR-OR-06, FR-OR-07, FR-OR-08 | Tab Đăng ký trong chi tiết sự kiện (Admin và Organiser): chọn phiên, tìm, lọc, sắp xếp, drawer chi tiết có lịch sử, danh sách chờ theo thứ tự. Organiser dùng sidebar như Admin. |
+
+Chạy `npm run dev`. Participant mẫu `participant1@sevent.local`, `participant2@sevent.local` với mật khẩu `participant123`; Organiser `organiser1@sevent.local` sở hữu sự kiện 1, 4, 7. Tích hợp API theo cùng cách Giai đoạn 2: triển khai `RegistrationGateway` trong [contracts.ts](../app/registration/contracts.ts) và đổi factory [gateway.server.ts](../app/registration/gateway.server.ts).
+
 - [ ] **FR-PA-02, FR-PA-03** · Làm danh sách và chi tiết sự kiện công khai, gồm lịch phiên, địa điểm, diễn giả, số chỗ còn lại và trạng thái mở đăng ký.
 - [ ] **FR-PA-04** · Cho Participant đăng ký phiên. Hiển thị mã khi `Confirmed`, thứ tự khi `Waitlisted`, và lỗi trùng lịch, đăng ký lặp hoặc hết hạn.
 - [ ] **FR-PA-05, FR-PA-06** · Làm trang Đăng ký của tôi, hiển thị mã và trạng thái. Cho hủy lượt hợp lệ theo cờ API và làm mới dữ liệu sau khi hủy.
@@ -105,4 +116,5 @@ Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-gia
 | --- | --- | --- |
 | 2026-12-07 | 0/42 use case | Lập kế hoạch từ tài liệu hiện có. Bắt đầu giai đoạn 1 với contract đăng ký, đăng nhập, refresh và `/auth/me`. |
 | 2026-12-07 | Phase 1 có bản mock | Đã kiểm tra typecheck, build và luồng HTTP cho Admin, Participant, phân quyền, lỗi form và đăng xuất. Bước tiếp theo là tích hợp backend, kiểm tra giao diện trên trình duyệt và triển khai Admin theo thiết kế sẽ cung cấp. |
+| 2026-12-08 | Phase 3 có bản mock cho 8 use case | Triển khai theo đặc tả Giai đoạn 3 bằng quy trình Điều phối, Coding, Review. Lint toàn repo, typecheck, 24 unit test, build đều xanh; nghiệm thu HTTP 31/31 ca, gồm toàn bộ bảng ca kiểm thử xuyên vai trò của đặc tả. Còn nối API thật và xác nhận các điểm trong [bảng đối chiếu](./agent-history/phase-3-doi-chieu-dac-ta.md). |
 | 2026-12-07 | Phase 2 có bản mock cho 11 use case | Đã triển khai thiết kế Admin và chi tiết sự kiện dùng chung với Organiser. Typecheck, build và kiểm tra HTTP các luồng chính đã qua. Còn đối chiếu API, kiểm tra viewport trên trình duyệt và nghiệm thu tích hợp với các luồng đăng ký. |

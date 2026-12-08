@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { displayDate, localDateTime, statuses, type Session, type Status, type User } from "../../management/contracts";
 import EventFields from "./EventFields";
+import RegistrationsTab from "./RegistrationsTab";
 import { AccountFields, ActionDialog, Field, PageHeading, SelectField, StatusBadge, Table, TextArea } from "../sharedcomponents/ManagementUI";
 import type { Route } from "../../routes/+types/management-event-detail";
 
@@ -18,7 +19,7 @@ const statusActions: Partial<Record<Status, string>> = {
 };
 
 export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
-  const { detail, admin, base, categories, organisers, venues } = loaderData;
+  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations } = loaderData;
   const { event, sessions, staff, history, transitions } = detail;
   const [dialog, setDialog] = useState<Dialog>();
   const [message, setMessage] = useState("");
@@ -28,9 +29,7 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
   const back = base + (filters ? "?" + new URLSearchParams(filters) : "");
   const editable = event.status === "Draft" || event.status === "Published";
   const feedback = { close: () => setDialog(undefined), onSuccess: (text?: string) => setMessage(text ?? "") };
-  const canPublish = sessions.length > 0 && Date.parse(event.registrationDeadline) > Date.now();
-  const canComplete = Date.parse(event.endAt) <= Date.now();
-  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["history", "Lịch sử trạng thái"]];
+  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["registrations", "Đăng ký"], ["history", "Lịch sử trạng thái"]];
   return <>
     <p className="mg-breadcrumb"><Link className="mg-link" to={back}>← Về danh sách sự kiện</Link></p>
     <PageHeading title={event.name} action={editable && <button className="mg-btn mg-primary" type="button" onClick={() => setDialog({ kind: "saveEvent" })}>Chỉnh sửa</button>} />
@@ -87,7 +86,8 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
           <button type="button" className="mg-delete-link" onClick={() => setDialog({ kind: "unassign", user })}>Gỡ</button>
         </td></tr>) : null}
       </Table>
-    </> : tab === "history" ? <Table headers={["Thời gian", "Trạng thái trước", "Trạng thái sau", "Người thực hiện", "Lý do"]}>
+    </> : tab === "registrations" ? <RegistrationsTab sessions={sessions} data={registrations} />
+    : tab === "history" ? <Table headers={["Thời gian", "Trạng thái trước", "Trạng thái sau", "Người thực hiện", "Lý do"]}>
       {history.map((change, index) => <tr key={index}><td>{displayDate(change.at)}</td><td>{change.from ? <StatusBadge status={change.from} /> : "—"}</td>
         <td><StatusBadge status={change.to} /></td><td>{change.by}</td><td>{change.note || "—"}</td></tr>)}
     </Table> : <section className="mg-card mg-form-stack">

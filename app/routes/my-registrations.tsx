@@ -1,0 +1,51 @@
+import { requireRole } from "../auth/mock-auth.server";
+import MyRegistrationsMain from "../components/my-registrations/MyRegistrationsMain";
+import RouteError from "../components/sharedcomponents/RouteError";
+import { formValues, loadManagement, mutate, noStore } from "../management/route.server";
+import { loadRegistrationDrawer } from "../registration/drawer.server";
+import { registrationGateway } from "../registration/gateway.server";
+import type { Route } from "./+types/my-registrations";
+
+export const headers = noStore;
+export const meta = () => [{ title: "Đăng ký của tôi | SEvent" }];
+
+export function loader({ request, url }: Route.LoaderArgs) {
+  return loadManagement(async () => {
+    const user = await requireRole(request, url, "Participant");
+    const gateway = registrationGateway(user, request);
+    // The unfiltered list feeds the event filter and tells "no registrations" from "no match".
+    const reg = Number(url.searchParams.get("reg"));
+    const [items, all, drawer] = await Promise.all([
+      gateway.myRegistrations(url.searchParams),
+      gateway.myRegistrations(new URLSearchParams()),
+      // GET /registrations/{id}: the gateway only lets Participants read their own.
+      reg ? loadRegistrationDrawer(gateway, reg) : undefined,
+    ]);
+    const events = Array.from(
+      new Map(all.map((item) => [item.eventId, item.eventName])),
+      ([id, name]) => ({
+        id,
+        name,
+      }),
+    );
+    return { items, events, total: all.length, drawer };
+  });
+}
+
+// FR-PA-05: the gateway checks ownership and state, then promotes the waitlist when needed.
+export async function action({ request, url }: Route.ActionArgs) {
+  const user = await requireRole(request, url, "Participant");
+  const form = formValues(await request.formData());
+  return mutate(async () => {
+    await registrationGateway(user, request).cancel(form.integer("id"));
+    return { ok: true, message: "Đã hủy lượt đăng ký" };
+  });
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <RouteError error={error} />;
+}
+
+export default function MyRegistrations({ loaderData }: Route.ComponentProps) {
+  return <MyRegistrationsMain loaderData={loaderData} />;
+}

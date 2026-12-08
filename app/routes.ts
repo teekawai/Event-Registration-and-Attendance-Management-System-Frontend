@@ -22,7 +22,12 @@ export default [
     route("events", "routes/management-events.tsx", { id: "organiser-events" }),
     route("events/:eventId", "routes/management-event-detail.tsx", { id: "organiser-event-detail" }),
   ]),
-  ...Object.entries(roleHome).filter(([role]) => !["Admin", "Organiser"].includes(role)).map(([role, path]) =>
+  layout("layouts/public_layout.tsx", [
+    route("events", "routes/events.tsx"),
+    route("events/:eventId", "routes/event-detail.tsx"),
+    route("me/registrations", "routes/my-registrations.tsx"),
+  ]),
+  ...Object.entries(roleHome).filter(([role]) => !["Admin", "Organiser", "Participant"].includes(role)).map(([role, path]) =>
     route(path.slice(1), "routes/role-home.tsx", { id: role.toLowerCase() + "-home" }),
   ),
 ] satisfies RouteConfig;

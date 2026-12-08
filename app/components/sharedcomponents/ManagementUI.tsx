@@ -20,7 +20,9 @@ export function Table({ headers, children, empty = "Không có dữ liệu." }: 
   );
 }
 
-export function FilterBar({ children, hasSort = false }: { children: ReactNode; hasSort?: boolean }) {
+// `submitButton={false}` matches the Phase 3 mockups: no "Lọc" button, Enter in a text field
+// submits (several date inputs would otherwise block implicit submission), selects/dates auto-submit.
+export function FilterBar({ children, hasSort = false, submitButton = true }: { children: ReactNode; hasSort?: boolean; submitButton?: boolean }) {
   const [params] = useSearchParams();
   const submit = useSubmit();
   const { state } = useNavigation();
@@ -30,12 +32,18 @@ export function FilterBar({ children, hasSort = false }: { children: ReactNode; 
         if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && event.target.type === "date")) {
           submit(event.currentTarget, { replace: true });
         }
+      }}
+      onKeyDown={submitButton ? undefined : event => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+          submit(event.currentTarget, { replace: true });
+        }
       }}>
       {!hasSort && params.has("sort") && <input type="hidden" name="sort" value={params.get("sort") ?? ""} />}
       {params.has("pageSize") && <input type="hidden" name="pageSize" value={params.get("pageSize") ?? ""} />}
       {children}
-      <button className="mg-btn" type="submit" disabled={state !== "idle"}>Lọc</button>
-      {Array.from(params.keys()).some(key => !["sort", "page", "pageSize"].includes(key)) && <Link className="mg-link" to="?">Xóa bộ lọc</Link>}
+      {submitButton && <button className="mg-btn" type="submit" disabled={state !== "idle"}>Lọc</button>}
+      {Array.from(params.keys()).some(key => !["sort", "page", "pageSize", "reg"].includes(key)) && <Link className="mg-link" to="?">Xóa bộ lọc</Link>}
     </Form>
   );
 }
@@ -96,11 +104,14 @@ export function TextArea({ label, error, ...props }: ComponentProps<"textarea"> 
   </label>;
 }
 
-export type ActionFeedback = { ok?: boolean; message?: string; fields?: Record<string, string>; status?: number };
+export type ActionFeedback = { ok?: boolean; message?: string; fields?: Record<string, string>; status?: number; code?: string };
 
-export function ActionDialog({ title, submit, intent, children, close, destructive, onSuccess }: {
+// `dismiss` overrides the close button label; `onFailure` lets a page close the dialog on errors
+// that make the action obsolete (the dialog revalidates on 404/422 either way).
+export function ActionDialog({ title, submit, intent, children, close, destructive, onSuccess, dismiss, onFailure }: {
   title: string; submit: string; intent: string; close: () => void; destructive?: boolean;
   children: (fields: Record<string, string>) => ReactNode; onSuccess?: (message?: string) => void;
+  dismiss?: string; onFailure?: (feedback: ActionFeedback) => boolean | void;
 }) {
   const fetcher = useFetcher<ActionFeedback>();
   const { revalidate } = useRevalidator();
@@ -124,10 +135,11 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
       onSuccess?.(fetcher.data.message);
       close();
     } else {
-      dialog.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       if (fetcher.data.status === 422 || fetcher.data.status === 404) void revalidate();
+      if (onFailure?.(fetcher.data)) close();
+      else dialog.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
-  }, [busy, close, fetcher.data, onSuccess, revalidate]);
+  }, [busy, close, fetcher.data, onSuccess, onFailure, revalidate]);
 
   return <dialog ref={dialog} className="mg-dialog" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <h2 id={titleId}>{title}</h2>
@@ -136,7 +148,7 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
       <div className="mg-form-stack">{children(fetcher.data?.fields ?? {})}</div>
       {fetcher.data?.message && !fetcher.data.ok && <p className="mg-error" role="alert">{fetcher.data.message}</p>}
       <div className="mg-dialog-actions">
-        <button type="button" className="mg-btn" onClick={close} disabled={busy}>{destructive ? "Giữ lại" : "Hủy"}</button>
+        <button type="button" className="mg-btn" onClick={close} disabled={busy}>{dismiss ?? (destructive ? "Giữ lại" : "Hủy")}</button>
         <button className={"mg-btn " + (destructive ? "mg-danger" : "mg-primary")} type="submit" disabled={busy}>{busy ? "Đang lưu…" : submit}</button>
       </div>
     </fetcher.Form>

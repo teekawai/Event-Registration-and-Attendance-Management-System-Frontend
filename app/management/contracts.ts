@@ -53,7 +53,8 @@ export interface ManagementGateway {
 }
 
 export class ManagementError extends Error {
-  constructor(public status: number, message: string, public fields: Record<string, string> = {}) {
+  // `code` carries the machine-readable API error code, e.g. ALREADY_REGISTERED.
+  constructor(public status: number, message: string, public fields: Record<string, string> = {}, public code?: string) {
     super(message);
   }
 }

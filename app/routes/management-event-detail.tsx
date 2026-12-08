@@ -1,5 +1,10 @@
 import { redirect } from "react-router";
-import { eventListPath, formValues, getManagement, isAdminArea, loadManagement, mutate, noStore } from "../management/route.server";
+import { ManagementError, type Session } from "../management/contracts";
+import { managementGateway } from "../management/gateway.server";
+import { eventListPath, formValues, getManagement, isAdminArea, loadManagement, managementActor, mutate, noStore } from "../management/route.server";
+import type { RegistrationGateway } from "../registration/contracts";
+import { registrationGateway } from "../registration/gateway.server";
+import { loadRegistrationDrawer } from "../registration/drawer.server";
 import EventDetailMain from "../components/events/EventDetailMain";
 import type { Route } from "./+types/management-event-detail";
 
@@ -10,7 +15,8 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export function loader({ request, url, params }: Route.LoaderArgs) {
   return loadManagement(async () => {
-    const gateway = await getManagement(request, url);
+    const actor = await managementActor(request, url);
+    const gateway = managementGateway(actor, request);
     const id = Number(params.eventId);
     const [detail, categories, organisers, firstVenues] = await Promise.all([
       gateway.eventDetail(id), gateway.listCategories(), gateway.organiserOptions(),
@@ -19,8 +25,38 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
     const venuePages = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(firstVenues.total / firstVenues.pageSize) - 1) }, (_, index) =>
       gateway.listVenues(new URLSearchParams({ page: String(index + 2), pageSize: "100" }))));
     const venues = [firstVenues, ...venuePages].flatMap(page => page.items);
-    return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url) };
+    // Time-dependent rules are evaluated here so rendering stays pure.
+    const now = Date.now();
+    const canPublish = detail.sessions.length > 0 && Date.parse(detail.event.registrationDeadline) > now;
+    const canComplete = Date.parse(detail.event.endAt) <= now;
+    const registrations = url.searchParams.get("tab") === "registrations"
+      ? await registrationsTab(registrationGateway(actor, request), detail.sessions, url.searchParams)
+      : undefined;
+    return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url), canPublish, canComplete, registrations };
   });
+}
+
+// FR-OR-06/07/08: registrations of one session, its waitlist, and the drawer opened by `reg`.
+async function registrationsTab(gateway: RegistrationGateway, sessions: Session[], query: URLSearchParams) {
+  const session = sessions.find(item => item.id === Number(query.get("session"))) ?? sessions[0];
+  if (!session) return null;
+  const view = query.get("view") === "waitlist" ? "waitlist" as const : "all" as const;
+  // A failing list stays inside the tab (message + "Thử lại") instead of breaking the page.
+  const list = async () => {
+    try {
+      return view === "all"
+        ? { page: await gateway.sessionRegistrations(session.id, query) }
+        : { waitlist: await gateway.waitlist(session.id) };
+    } catch (error) {
+      if (error instanceof ManagementError && error.status !== 403) return { error: error.message };
+      throw error;
+    }
+  };
+  const [lists, drawer] = await Promise.all([
+    list(),
+    query.get("reg") ? loadRegistrationDrawer(gateway, Number(query.get("reg"))) : undefined,
+  ]);
+  return { sessionId: session.id, view, page: undefined, waitlist: undefined, error: undefined, ...lists, drawer };
 }
 
 export function action({ request, url, params }: Route.ActionArgs) {

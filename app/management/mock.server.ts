@@ -1,33 +1,46 @@
 import { emailPattern } from "../auth/auth";
-import { createMockAccount, mockAccounts, seedMockOrganisers } from "../auth/mock-auth.server";
+import { createMockAccount, mockAccounts, seedMockOrganisers, seedMockParticipants } from "../auth/mock-auth.server";
 import {
   ManagementError, type Actor, type AccountInput, type Category, type Command,
   type Event, type EventInput, type Change, type ManagementGateway, type Page,
   type Session, type SessionInput, type Status, type User, type Venue,
 } from "./contracts";
+import {
+  cancelSessionRegistrations, changeStatus, createRegistration, promoteWaitlist, sessionCounts,
+} from "../registration/store.server";
+import type { RegistrationStatus } from "../registration/contracts";
 
 type CategoryRecord = Omit<Category, "eventCount"> & { deleted?: boolean };
 type VenueRecord = Venue & { deleted?: boolean };
-type StoredEvent = EventInput & { id: number; status: Status; createdAt: string; history: Change[]; staff: number[] };
-type StoredSession = Omit<Session, "venueName" | "speakers"> & { eventId: number; speakerIds: number[] };
+export type StoredEvent = EventInput & { id: number; status: Status; createdAt: string; history: Change[]; staff: number[] };
+// Seat counters are derived from registration records (registration/store.server.ts).
+export type StoredSession = Omit<Session, "venueName" | "speakers" | "confirmed" | "waitlisted" | "attended" | "registrations"> & {
+  eventId: number; speakerIds: number[];
+};
 
 let nextId = 100;
 let seeded = false;
-const categories: CategoryRecord[] = [
+export const categories: CategoryRecord[] = [
   { id: 1, name: "Hội thảo", description: "Trao đổi chuyên đề và kiến thức." },
   { id: 2, name: "Ngày hội", description: "Sự kiện mở theo chủ đề." },
   { id: 3, name: "Workshop", description: "Phiên thực hành theo nhóm." },
 ];
-const venues: VenueRecord[] = [
+export const venues: VenueRecord[] = [
   { id: 1, name: "Hội trường A", address: "12 Nguyễn Huệ, TP. Hồ Chí Minh", capacity: 300 },
   { id: 2, name: "Phòng sáng tạo", address: "24 Lê Lợi, TP. Hồ Chí Minh", capacity: 60 },
   { id: 3, name: "Trung tâm hội nghị", address: "36 Lý Tự Trọng, TP. Hồ Chí Minh", capacity: 500 },
 ];
-const events: StoredEvent[] = [];
-const sessions: StoredSession[] = [];
+export const events: StoredEvent[] = [];
+export const sessions: StoredSession[] = [];
 const managedAccounts = new Map<number, number>();
 const date = (days: number) => new Date(Math.floor(Date.now() / 60_000) * 60_000 + days * 86_400_000).toISOString();
-const directoryFixtures: User[] = Array.from({ length: 133 }, (_, index) => ({
+// Vietnam wall-clock time `days` from today, independent of the server time zone.
+const vnTime = (days: number, hours: number) => {
+  const today = new Date(Date.now() + 7 * 3_600_000);
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days) + (hours - 7) * 3_600_000).toISOString();
+};
+// 131 fixtures + Admin + 3 Organisers + 2 Participants keep the 137-account scenario of FR-AD-01.
+const directoryFixtures: User[] = Array.from({ length: 131 }, (_, index) => ({
   id: -(index + 1),
   email: index % 19 === 0 ? `hung${index}@example.com` : `nguoidung${index + 1}@example.com`,
   fullName: index % 19 === 0 ? "Nguyễn Văn Hùng" : ["Trần Hải Yến", "Lê Hoàng Nam", "Phạm Minh Anh"][index % 3],
@@ -35,43 +48,112 @@ const directoryFixtures: User[] = Array.from({ length: 133 }, (_, index) => ({
   createdAt: date(-(index + 1)),
 }));
 
-function seed() {
+type SeedSession = [title: string, venueId: number, startHour: number, endHour: number, capacity: number];
+// `created` and `steps` are day offsets of the status history; `steps` follow `lifecycle[status]`
+// and are placed around the seeded registrations so the history stays chronological.
+const seedEvents: { name: string; categoryId: number; status: Status; day: number; created: number; steps: number[]; sessions: SeedSession[] }[] = [
+  { name: "Diễn đàn công nghệ", categoryId: 1, status: "Published", day: 4, created: -20, steps: [-15],
+    sessions: [["Thiết kế sản phẩm", 2, 8, 9.5, 40], ["Nghiên cứu người dùng", 2, 10, 11.5, 30]] },
+  { name: "Ngày hội việc làm", categoryId: 2, status: "Draft", day: 8, created: -19, steps: [],
+    sessions: [["Phiên khai mạc", 1, 8, 9, 200], ["Gặp gỡ nhà tuyển dụng", 1, 9, 10, 200]] },
+  { name: "Thiết kế trải nghiệm", categoryId: 3, status: "Draft", day: 12, created: -18, steps: [], sessions: [] },
+  { name: "Kết nối doanh nghiệp", categoryId: 1, status: "Published", day: 16, created: -17, steps: [-14],
+    sessions: [["Phiên khai mạc", 1, 8, 9, 2]] },
+  { name: "Sáng tạo cùng AI", categoryId: 3, status: "Cancelled", day: 20, created: -16, steps: [-12, -5],
+    sessions: [["Phiên khai mạc", 1, 8, 9, 200]] },
+  { name: "Workshop nghiên cứu người dùng", categoryId: 3, status: "RegistrationClosed", day: 2, created: -20, steps: [-15, -1],
+    sessions: [["Phỏng vấn người dùng", 2, 13, 15, 25]] },
+  { name: "Hội thảo chuyển đổi số", categoryId: 1, status: "Completed", day: -10, created: -30, steps: [-28, -11, -9],
+    sessions: [["Chuyển đổi số trong giáo dục", 3, 8, 10, 100]] },
+];
+const lifecycle: Record<Status, Status[]> = {
+  Draft: [], Published: ["Published"], RegistrationClosed: ["Published", "RegistrationClosed"],
+  Completed: ["Published", "RegistrationClosed", "Completed"], Cancelled: ["Published", "Cancelled"],
+};
+
+export function seed() {
   if (seeded) return;
-  const owners = seedMockOrganisers();
-  const names = ["Diễn đàn công nghệ", "Ngày hội việc làm", "Thiết kế trải nghiệm", "Kết nối doanh nghiệp", "Sáng tạo cùng AI"];
-  const states: Status[] = ["Published", "Draft", "Draft", "Published", "Cancelled"];
-  for (let index = 0; index < names.length; index++) {
-    const id = index + 1;
-    const startAt = date(id * 4);
-    const endAt = new Date(Date.parse(startAt) + 8 * 3_600_000).toISOString();
-    const status = states[index];
-    const createdAt = date(-12 + index);
-    const history: Change[] = [{ from: null, to: "Draft", at: createdAt, by: "Admin", note: "" }];
-    if (status !== "Draft") history.unshift({ from: "Draft", to: status, at: date(-5), by: "Admin", note: status === "Cancelled" ? "Thay đổi lịch tổ chức." : "" });
-    events.push({
-      id, name: names[index], description: "Chương trình gặp gỡ, chia sẻ và kết nối cộng đồng.",
-      categoryId: [1, 2, 3, 1, 3][index], organiserId: owners[index % owners.length].id,
-      startAt, endAt, registrationDeadline: date(id * 4 - 1), status, createdAt, history, staff: [],
-    });
-    if (index === 2) continue;
-    const count = index === 1 ? 2 : 1;
-    for (let slot = 0; slot < count; slot++) {
-      const hasWaitlist = id === 4;
-      sessions.push({
-        id: nextId++, eventId: id, venueId: 1,
-        title: slot === 0 ? "Phiên khai mạc" : "Gặp gỡ nhà tuyển dụng",
-        startAt: new Date(Date.parse(startAt) + slot * 3_600_000).toISOString(),
-        endAt: new Date(Date.parse(startAt) + (slot + 1) * 3_600_000).toISOString(),
-        capacity: hasWaitlist ? 2 : 200, confirmed: hasWaitlist ? 2 : 0, waitlisted: hasWaitlist ? 3 : 0,
-        attended: 0, registrations: hasWaitlist ? 5 : 0, speakerIds: [],
-      });
-    }
-  }
   seeded = true;
+  const owners = seedMockOrganisers();
+  const made = seedEvents.map(({ name, categoryId, status, day, created, steps, sessions: plan }, index) => {
+    const id = index + 1;
+    const createdAt = date(created);
+    const history: Change[] = [{ from: null, to: "Draft", at: createdAt, by: "Admin", note: "" }];
+    lifecycle[status].forEach((to, step) => {
+      history.unshift({
+        from: history[0].to, to, at: date(steps[step]), by: "Admin", note: to === "Cancelled" ? "Thay đổi lịch tổ chức." : "",
+      });
+    });
+    events.push({
+      id, name, description: "Chương trình gặp gỡ, chia sẻ và kết nối cộng đồng.", categoryId,
+      organiserId: owners[index % owners.length].id, startAt: vnTime(day, 8), endAt: vnTime(day, 17),
+      registrationDeadline: vnTime(status === "RegistrationClosed" ? -1 : day - 1, 17), status, createdAt, history, staff: [],
+    });
+    return plan.map(([title, venueId, startHour, endHour, capacity]) => {
+      const session = { id: nextId++, eventId: id, title, venueId, capacity, speakerIds: [],
+        startAt: vnTime(day, startHour), endAt: vnTime(day, endHour) };
+      sessions.push(session);
+      return session;
+    });
+  });
+  seedRegistrations(made);
 }
 
-const normalize = (value: string) => value.trim().toLowerCase();
-const includes = (value: string, query: string) => normalize(value).includes(query);
+// Registration records behind the Phase 3 screens; codes K7M2QX9A, P8N4RT6B and L3X7QM9D match the design mockups.
+function seedRegistrations([forum, , , network, cancelled, workshop, completed]: StoredSession[][]) {
+  const [mai, an] = seedMockParticipants();
+  const people = [...directoryFixtures.filter(user => user.role === "Participant")];
+  const take = (count: number) => people.splice(0, count);
+  let minute = 0;
+  const at = (days: number) => new Date(Date.parse(date(days)) + minute++ * 60_000).toISOString();
+  type Person = Pick<User, "id" | "fullName">;
+  const add = (session: StoredSession, user: Person, status: RegistrationStatus, registeredAt: string, code?: string) =>
+    createRegistration({ sessionId: session.id, participantId: user.id, status, by: user.fullName, registeredAt, code });
+  // A participant cancels; the first waitlisted place is promoted at the same moment (BR-23).
+  const leave = (session: StoredSession, user: Person, registration: ReturnType<typeof add>, when: string) => {
+    changeStatus(registration, "Cancelled", user.fullName, "", when);
+    promoteWaitlist(session.id, session.capacity, when);
+  };
+
+  // Thiết kế sản phẩm (40 chỗ): full, one person waits, three leave → the waiting person is promoted, 38/40.
+  const [design, research] = forum;
+  add(design, mai, "Confirmed", at(-10), "K7M2QX9A");
+  for (const user of take(36)) add(design, user, "Confirmed", at(-10));
+  const late = take(3).map(user => [user, add(design, user, "Confirmed", at(-9))] as const);
+  add(design, take(1)[0], "Waitlisted", at(-8));
+  for (const [user, registration] of late) leave(design, user, registration, at(-7));
+
+  // Nghiên cứu người dùng (30 chỗ): full, the 31st person waits and is promoted when the first leaves.
+  const [leaver] = take(1);
+  const leaving = add(research, leaver, "Confirmed", at(-11));
+  for (const user of take(29)) add(research, user, "Confirmed", at(-10));
+  add(research, take(1)[0], "Waitlisted", at(-9));
+  leave(research, leaver, leaving, at(-8));
+  add(research, an, "Waitlisted", at(-2), "L3X7QM9D");
+  add(research, mai, "Waitlisted", at(-2), "P8N4RT6B");
+
+  for (const user of take(2)) add(network[0], user, "Confirmed", at(-2));
+  for (const user of take(3)) add(network[0], user, "Waitlisted", at(-2));
+
+  // Cascade cancellation shares the event's Cancelled timestamp (BR-16).
+  const cancelledAt = events.find(event => event.id === cancelled[0].eventId)!.history[0].at;
+  for (const user of [mai, ...take(3)]) changeStatus(add(cancelled[0], user, "Confirmed", at(-8)), "Cancelled", "Admin", "Sự kiện bị hủy", cancelledAt);
+
+  for (const user of [an, ...take(12)]) add(workshop[0], user, "Confirmed", at(-4));
+
+  // Registrations close before the completed event starts; check-in from 07:45, absences after the session.
+
+  for (const [index, user] of [mai, ...take(20)].entries()) {
+    const registration = add(completed[0], user, "Confirmed", at(-15));
+    const checkInAt = vnTime(-10, 7.75 + index / 60);
+    if (index < 16) registration.checkInAt = checkInAt;
+    changeStatus(registration, index < 16 ? "Attended" : "Absent", "Nguyễn Văn Hùng", "", index < 16 ? checkInAt : vnTime(-10, 10.5));
+  }
+}
+
+export const normalize = (value: string) => value.trim().toLowerCase();
+export const includes = (value: string, query: string) => normalize(value).includes(query);
+export const mockDirectory = () => [...mockAccounts(), ...directoryFixtures];
 const active = (event: StoredEvent) => event.status !== "Completed" && event.status !== "Cancelled";
 const editable = (event: StoredEvent) => event.status === "Draft" || event.status === "Published";
 
@@ -79,13 +161,13 @@ function fail(status: number, message: string, field?: string): never {
   throw new ManagementError(status, message, field ? { [field]: message } : {});
 }
 
-function page<T>(items: T[], query: URLSearchParams): Page<T> {
+export function page<T>(items: T[], query: URLSearchParams): Page<T> {
   const pageSize = Math.min(100, Math.max(1, Number.parseInt(query.get("pageSize") ?? "", 10) || 20));
   const current = Math.min(Math.max(1, Math.ceil(items.length / pageSize)), Math.max(1, Number.parseInt(query.get("page") ?? "", 10) || 1));
   return { items: items.slice((current - 1) * pageSize, current * pageSize), total: items.length, page: current, pageSize };
 }
 
-function sorted<T, K extends keyof T>(items: T[], query: URLSearchParams, keys: K[], fallback: string) {
+export function sorted<T, K extends keyof T>(items: T[], query: URLSearchParams, keys: K[], fallback: string) {
   const sort = query.get("sort") || fallback;
   const key = keys.find((entry) => entry === sort.replace(/^-/, ""));
   if (!key) fail(400, "Cách sắp xếp không hợp lệ.");
@@ -147,7 +229,8 @@ function validateSession(input: SessionInput, event: StoredEvent, previous?: Sto
   if (!Number.isInteger(input.capacity) || input.capacity < 1 || input.capacity > venue.capacity) {
     fail(400, `Sức chứa phải từ 1 đến ${venue.capacity}.`, "capacity");
   }
-  if (previous && input.capacity < previous.confirmed + previous.attended) fail(422, "Sức chứa thấp hơn số người đã giữ chỗ.", "capacity");
+  const held = previous ? sessionCounts(previous.id) : undefined;
+  if (held && input.capacity < held.confirmed + held.attended) fail(422, "Sức chứa thấp hơn số người đã giữ chỗ.", "capacity");
   if (sessions.some(s => s.id !== previous?.id && s.venueId === input.venueId &&
     events.some(e => e.id === s.eventId && e.status !== "Cancelled") &&
     input.startAt < s.endAt && input.endAt > s.startAt)) {
@@ -160,7 +243,7 @@ export function mockManagement(actor: Actor): ManagementGateway {
   const admin = actor.role === "Admin";
   const actorId = mockAccounts().find(user => user.email === actor.email)?.id;
   const own = (event: StoredEvent) => admin || (actor.role === "Organiser" && event.organiserId === actorId);
-  const directory = () => [...mockAccounts(), ...directoryFixtures];
+  const directory = mockDirectory;
   const adminOnly = () => { if (!admin) fail(403, "Bạn không có quyền thực hiện thao tác này."); };
   function eventById(id: number) {
     const event = events.find(item => item.id === id);
@@ -256,7 +339,7 @@ export function mockManagement(actor: Actor): ManagementGateway {
         adminOnly();
         const event = eventById(command.id);
         if (event.status !== "Draft") fail(422, "Chỉ được xóa bản nháp.");
-        if (sessions.some(s => s.eventId === event.id && s.registrations)) fail(409, "Sự kiện có phiên đã có lượt đăng ký.");
+        if (sessions.some(s => s.eventId === event.id && sessionCounts(s.id).registrations)) fail(409, "Sự kiện có phiên đã có lượt đăng ký.");
         for (let i = sessions.length - 1; i >= 0; i--) if (sessions[i].eventId === event.id) sessions.splice(i, 1);
         events.splice(events.indexOf(event), 1);
         return {};
@@ -271,10 +354,7 @@ export function mockManagement(actor: Actor): ManagementGateway {
         event.history.unshift({ from: event.status, to: command.status, at: new Date().toISOString(), by: actor.fullName, note: command.note });
         event.status = command.status;
         if (command.status === "Cancelled") {
-          for (const session of sessions.filter(s => s.eventId === event.id)) {
-            session.confirmed = 0;
-            session.waitlisted = 0;
-          }
+          cancelSessionRegistrations(sessions.filter(s => s.eventId === event.id).map(s => s.id), actor.fullName, "Sự kiện bị hủy");
         }
         return {};
       }
@@ -284,23 +364,19 @@ export function mockManagement(actor: Actor): ManagementGateway {
         const previous = command.id === undefined ? undefined : sessionById(command.id, event.id);
         validateSession(command.input, event, previous);
         if (previous) {
-          const promoted = command.input.capacity > previous.capacity
-            ? Math.min(previous.waitlisted, Math.max(0, command.input.capacity - previous.confirmed - previous.attended))
-            : 0;
-          previous.confirmed += promoted;
-          previous.waitlisted -= promoted;
           Object.assign(previous, command.input);
+          promoteWaitlist(previous.id, previous.capacity);
           return { id: previous.id };
         }
         const id = nextId++;
-        sessions.push({ ...command.input, id, eventId: event.id, confirmed: 0, waitlisted: 0, attended: 0, registrations: 0, speakerIds: [] });
+        sessions.push({ ...command.input, id, eventId: event.id, speakerIds: [] });
         return { id };
       }
       case "deleteSession": {
         const event = eventById(command.eventId);
         if (!editable(event)) fail(422, "Trạng thái hiện tại không cho phép xóa phiên.");
         const session = sessionById(command.id, event.id);
-        if (session.registrations) fail(409, "Phiên đã có lượt đăng ký.");
+        if (sessionCounts(session.id).registrations) fail(409, "Phiên đã có lượt đăng ký.");
         sessions.splice(sessions.indexOf(session), 1);
         return {};
       }
@@ -377,7 +453,7 @@ export function mockManagement(actor: Actor): ManagementGateway {
         event: eventDto(event),
         sessions: sessions.filter(item => item.eventId === id).sort((a, b) => a.startAt.localeCompare(b.startAt))
           .map(({ speakerIds, eventId: _eventId, ...item }) => ({
-            ...item, venueName: venues.find(venue => venue.id === item.venueId)?.name ?? "—",
+            ...item, ...sessionCounts(item.id), venueName: venues.find(venue => venue.id === item.venueId)?.name ?? "—",
             speakers: users.filter(user => speakerIds.includes(user.id)),
           })),
         staff: users.filter(user => event.staff.includes(user.id)), history: [...event.history],

@@ -43,10 +43,23 @@ export function mockAccounts() {
   return Array.from(accounts.values(), publicAccount);
 }
 
+// Seeded demo accounts are created lazily, so their emails stay reserved before seeding.
+const reservedEmail = /^(?:admin|organiser[1-3]|participant[12])@sevent\.local$/;
+
 export function createMockAccount(user: User, password: string, phone?: string, organization?: string) {
   if (!mockEnabled()) throw new Error("Mock authentication is disabled");
-  if (user.email === "admin@sevent.local" || accounts.has(user.email)) return null;
+  if (reservedEmail.test(user.email) || accounts.has(user.email)) return null;
   return publicAccount(createAccount(user, password, phone, organization));
+}
+
+export function seedMockParticipants() {
+  if (!mockEnabled()) return [];
+  const people: [fullName: string, phone?: string][] = [["Trần Mai", "0912345678"], ["Đỗ An"]];
+  return people.map(([fullName, phone], index) => {
+    const email = `participant${index + 1}@sevent.local`;
+    const account = accounts.get(email) ?? createAccount({ email, fullName, role: "Participant" }, "participant123", phone);
+    return publicAccount(account);
+  });
 }
 
 export function seedMockOrganisers() {
@@ -66,6 +79,7 @@ export function authenticate(email: string, password: string): User | null {
     createAccount({ email: "admin@sevent.local", fullName: "Admin", role: "Admin" }, "admin");
   }
   if (/^organiser[1-3]@sevent\.local$/.test(email)) seedMockOrganisers();
+  if (/^participant[12]@sevent\.local$/.test(email)) seedMockParticipants();
 
   const account = accounts.get(email);
   if (!account || !timingSafeEqual(scryptSync(password, account.salt, 64), account.passwordHash)) {
@@ -76,7 +90,7 @@ export function authenticate(email: string, password: string): User | null {
 
 export function registerParticipant(email: string, password: string, fullName: string, phone: string) {
   if (!mockEnabled()) throw new Error("Mock authentication is disabled");
-  if (email === "admin@sevent.local" || /^organiser[1-3]@sevent\.local$/.test(email) || accounts.has(email)) return null;
+  if (reservedEmail.test(email) || accounts.has(email)) return null;
   const user = { email, fullName, role: "Participant" } satisfies User;
   createAccount(user, password, phone);
   return user;

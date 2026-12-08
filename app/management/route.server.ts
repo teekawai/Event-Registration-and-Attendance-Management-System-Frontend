@@ -7,9 +7,12 @@ export const noStore = () => ({ "Cache-Control": "no-store" });
 export const isAdminArea = (url: URL) => /^\/admin(?:\/|$)/i.test(url.pathname);
 export const eventListPath = (url: URL) => isAdminArea(url) ? "/admin/events" : "/organiser/events";
 
+export function managementActor(request: Request, url: URL) {
+  return requireRole(request, url, isAdminArea(url) ? "Admin" : "Organiser");
+}
+
 export async function getManagement(request: Request, url: URL) {
-  const actor = await requireRole(request, url, isAdminArea(url) ? "Admin" : "Organiser");
-  return managementGateway(actor, request);
+  return managementGateway(await managementActor(request, url), request);
 }
 
 export async function loadManagement<T>(work: () => Promise<T>) {
@@ -28,7 +31,9 @@ export async function mutate<T>(work: () => Promise<T>) {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof ManagementError) return data({ message: error.message, fields: error.fields, status: error.status }, { status: error.status });
+    if (error instanceof ManagementError) {
+      return data({ message: error.message, fields: error.fields, status: error.status, code: error.code }, { status: error.status });
+    }
     throw error;
   }
 }

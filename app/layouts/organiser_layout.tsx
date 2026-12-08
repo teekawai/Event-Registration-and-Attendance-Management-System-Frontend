@@ -1,25 +1,29 @@
-import { Form, Link, Outlet } from "react-router";
+import { Outlet } from "react-router";
 import { requireRole } from "../auth/mock-auth.server";
+import ManagementShell from "../components/sharedcomponents/ManagementShell";
 import type { Route } from "./+types/organiser_layout";
 import "../assets/management.css";
 
+const entries = [["/organiser/events", "Sự kiện của tôi", "calendar"]] as const;
+
 export async function loader({ request, url }: Route.LoaderArgs) {
-  await requireRole(request, url, "Organiser");
-  return null;
+  const user = await requireRole(request, url, "Organiser");
+  return { fullName: user.fullName };
 }
 
 export function headers() {
   return { "Cache-Control": "no-store" };
 }
 
-export default function OrganiserLayout() {
+// Initials of the last two words: "Nguyễn Minh An" → "MA".
+const initials = (name: string) =>
+  name.trim().split(/\s+/).slice(-2).map(word => word[0]?.toUpperCase()).join("") || "OR";
+
+export default function OrganiserLayout({ loaderData }: Route.ComponentProps) {
   return (
-    <div className="mg-organiser">
-      <header className="mg-organiser-bar">
-        <Link to="/organiser/events" className="mg-brand"><span aria-hidden="true">S</span><b>SEvent</b></Link>
-        <Form method="post" action="/logout"><button type="submit" className="mg-btn">Đăng xuất</button></Form>
-      </header>
-      <main className="mg-main"><Outlet /></main>
-    </div>
+    <ManagementShell home="/organiser/events" entries={entries} navLabel="Menu Organiser" drawerLabel="Menu Organiser"
+      account={{ name: loaderData.fullName, initials: initials(loaderData.fullName), role: "Organiser" }}>
+      <Outlet />
+    </ManagementShell>
   );
 }

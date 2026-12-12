@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1–5 đã có bản mock cho 36 use case.** Còn bước tích hợp API và nghiệm thu với backend. Giai đoạn 6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
 
@@ -80,6 +80,8 @@ Chạy `npm run dev`. Participant mẫu `participant1@sevent.local`, `participan
 
 ## Giai đoạn 4 · Điểm danh và theo dõi người tham dự
 
+**Đã triển khai ở mức mock** theo [thiết kế Giai đoạn 4](./interfaces-design/SEvent-Giai-doan-4-Diem-danh-va-nguoi-tham-du.docx). Staff có màn check-in, chốt vắng và sửa nhầm vắng. Speaker xem kết quả tại phiên được phân công. Dữ liệu ghi nhận và lịch sử dùng chung với giai đoạn 3. Xem [các điểm cần thống nhất với backend](./can_trao_doi_voi_backend.md) trước khi tích hợp và nghiệm thu API.
+
 - [ ] **FR-ST-01, FR-ST-02, FR-ST-05** · Làm danh sách phiên được gán cho Staff, màn chi tiết có tìm kiếm người đăng ký và thẻ kết quả điểm danh. Kiểm tra thao tác trên điện thoại.
 - [ ] **FR-ST-03** · Check-in bằng mã đăng ký hoặc email trong phiên đang chọn. Xử lý giới hạn thời gian, lượt đã check-in và ngoại lệ sửa đánh dấu vắng có ghi chú.
 - [ ] **FR-ST-04** · Chốt điểm danh sau khi phiên kết thúc, có bước xác nhận và hiển thị số lượt được đánh dấu vắng.
@@ -88,6 +90,8 @@ Chạy `npm run dev`. Participant mẫu `participant1@sevent.local`, `participan
 **Nghiệm thu** · Chạy luồng từ tạo sự kiện, công bố và đăng ký đến check-in và chốt vắng. Kiểm tra mã thuộc phiên khác, check-in lặp, chốt lặp và truy cập phiên ngoài phạm vi được gán.
 
 ## Giai đoạn 5 · Đánh giá và chứng nhận
+
+**Đã triển khai ở mức mock** theo [thiết kế Giai đoạn 5](./interfaces-design/SEvent-Giai-doan-5-Danh-gia-va-chung-nhan.docx). Participant gửi đánh giá và xem chứng nhận, Speaker xem đánh giá ẩn danh, Admin và Organiser xét điều kiện và cấp cho toàn sự kiện. [Nội dung chờ backend xác nhận](./can_trao_doi_voi_backend.md#phase-5--đánh-giá-và-chứng-nhận) gồm công thức đủ điều kiện, contract phân quyền và dữ liệu bản in.
 
 - [ ] **FR-PA-07** · Cho Participant đánh giá một lần cho lượt `Attended`, với điểm 1–5 sao và nhận xét tùy chọn.
 - [ ] **FR-OR-15, FR-SP-03** · Hiển thị điểm trung bình và danh sách đánh giá. Giữ thông tin người gửi ẩn danh trong màn hình Speaker.

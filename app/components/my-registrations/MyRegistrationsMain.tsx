@@ -7,6 +7,7 @@ import { ActionDialog, FilterBar, PageHeading } from "../sharedcomponents/Manage
 import RefreshButton from "../sharedcomponents/RefreshButton";
 import RegistrationBadge from "../sharedcomponents/RegistrationBadge";
 import RegistrationDrawer from "../sharedcomponents/RegistrationDrawer";
+import FeedbackDialog from "../outcomes/FeedbackDialog";
 
 const sorts = [
   ["sessionStartAt", "Giờ phiên sớm nhất"],
@@ -28,6 +29,7 @@ export default function MyRegistrationsMain({
     return "?" + next;
   };
   const [cancelling, setCancelling] = useState<MyRegistration>();
+  const [reviewing, setReviewing] = useState<MyRegistration>();
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
   // The "Hủy lượt" button disappears after cancelling; move focus to the outcome instead.
   // This runs after the dialog's own cleanup has returned focus to the trigger.
@@ -107,6 +109,7 @@ export default function MyRegistrationsMain({
                 </strong>
               </div>
               <div className="pb-registration-action">
+                {item.canFeedback && <button type="button" className="mg-btn mg-primary" onClick={() => setReviewing(item)}>Đánh giá</button>}
                 {item.canCancel && (
                   <button type="button" className="mg-btn" onClick={() => setCancelling(item)}>
                     Hủy lượt
@@ -132,6 +135,10 @@ export default function MyRegistrationsMain({
         </section>
       )}
       {drawer && <RegistrationDrawer data={drawer} closeHref={withReg(null)} />}
+      {reviewing && <FeedbackDialog key={reviewing.id} item={reviewing}
+        canFeedback={items.some(item => item.id === reviewing.id && item.canFeedback)}
+        close={() => setReviewing(undefined)}
+        onOutcome={(ok, text) => setNotice({ ok, text })} />}
       {cancelling && (
         <ActionDialog
           title={`Hủy lượt ${cancelling.sessionTitle}?`}

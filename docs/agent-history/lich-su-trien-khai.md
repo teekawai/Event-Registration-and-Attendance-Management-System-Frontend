@@ -29,10 +29,26 @@ Tài liệu này ghi lại các thay đổi đã thực hiện và kết quả k
 - Đã sửa 2 lỗi lint `react-hooks/purity` có sẵn ở `EventDetailMain.tsx`. `npm run lint` toàn repo xanh, typecheck, 24 unit test và build xanh. 32 file cũ vẫn lệch Prettier như trước Phase 3.
 - Nghiệm thu HTTP trên seed sạch: 31/31 ca, gồm toàn bộ bảng ca kiểm thử xuyên vai trò. Từng yêu cầu của đặc tả được đối chiếu trong [bảng đối chiếu](./phase-3-doi-chieu-dac-ta.md).
 
+## 2026-12-12 · Phase 4
+
+- Thay danh sách phiên cơ bản bằng màn Staff và Speaker có layout theo vai trò, danh sách phiên và chi tiết. Staff check-in, chốt vắng và sửa nhầm vắng. Speaker xem bảng và số liệu ở chế độ chỉ đọc.
+- [AttendanceGateway](../../app/attendance/contracts.ts) cô lập adapter. Mock dùng lại truy vấn #38, ghi nhận qua kho dữ liệu Phase 3 và kiểm tra phân công ở từng thao tác.
+- Lint, typecheck, build và 29 test đã qua. Kiểm tra HTTP xác nhận Participant đăng ký, Staff check-in và cả Speaker lẫn Participant đều thấy trạng thái Có mặt. Kiểm tra trực quan trên trình duyệt còn chờ.
+- [Các điểm cần thống nhất với backend](../can_trao_doi_voi_backend.md) ghi giả định của mock và các câu hỏi về API, đặc biệt ngoại lệ sửa nhầm vắng sau giờ kết thúc.
+
+## 2026-12-12 · Phase 5
+
+- Participant gửi đánh giá một lần từ Đăng ký của tôi. Speaker xem phản hồi ẩn danh tại phiên được gán. Admin và Organiser xem đánh giá, xét điều kiện và cấp hàng loạt tại chi tiết sự kiện.
+- Thêm `/me/certificates` và `/certificates/:certificateId` với quyền theo vai trò, mẫu in A4 ngang và nút In / Lưu PDF. Adapter nằm ở [outcomes/gateway.server.ts](../../app/outcomes/gateway.server.ts).
+- Lint, typecheck, build và 33 test đã qua. Kiểm tra HTTP xác nhận gửi một lần, Speaker ẩn danh, cấp toàn sự kiện và từ chối mở chứng nhận của người khác. Còn kiểm tra trực quan bản in và mobile trên trình duyệt.
+- [Trao đổi với backend](../can_trao_doi_voi_backend.md) ghi giả định mock và các câu hỏi về ngưỡng đủ điều kiện, mất kết nối khi gửi đánh giá và dữ liệu bản in.
+
 ## Chạy thử và tiếp tục
 
 - Chạy `npm run dev`, mở `/login`. Admin dùng `admin@sevent.local` với mật khẩu `admin`. Organiser mẫu dùng `organiser1@sevent.local` với mật khẩu `organiser123`. Participant mẫu dùng `participant1@sevent.local` hoặc `participant2@sevent.local` với mật khẩu `participant123`. Dữ liệu mock nằm trong bộ nhớ và mất khi khởi động lại máy chủ.
 - Khi có đặc tả API, triển khai adapter phía máy chủ theo `ManagementGateway` và `RegistrationGateway`, đổi factory và ánh xạ kiểu dữ liệu, phân trang, lỗi theo trường và mã lỗi. Tích hợp xác thực thật qua lớp phiên riêng.
-- Phase 4–6 còn chờ triển khai. Mục Thống kê trong menu Admin hiện có route, KPI và xuất báo cáo thuộc Phase 6.
+- Để thử Phase 4, công bố một sự kiện có phiên bắt đầu trong vài phút tới, đặt hạn đăng ký trước giờ bắt đầu và sau giờ hiện tại. Gán Staff theo sự kiện và Speaker theo phiên. Participant đăng ký trước để lấy mã check-in.
+- Để thử Phase 5, đăng nhập Participant mẫu `participant1@sevent.local` để đánh giá lượt đã có mặt. Admin mở sự kiện “Hội thảo chuyển đổi số” để cấp chứng nhận, rồi Participant xem tại mục Chứng nhận của tôi.
+- Phase 6 tiếp tục với KPI, báo cáo và nhập/xuất XML.
 
 Khi bàn giao lần tiếp theo, thêm mục theo ngày hoặc giai đoạn, ghi rõ thay đổi, kết quả kiểm tra và phần đang chờ. Cập nhật checklist trong kế hoạch khi use case đạt tiêu chí nghiệm thu.

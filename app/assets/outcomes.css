@@ -1,0 +1,212 @@
+.oc-summary,
+.oc-counts {
+  margin-block: 12px 18px;
+}
+.oc-summary,
+.oc-counts .mg-card {
+  display: grid;
+  gap: 4px;
+}
+.oc-summary strong,
+.oc-counts strong {
+  font-size: 25px;
+  color: #312bc2;
+}
+.oc-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.oc-results {
+  display: grid;
+  gap: 12px;
+}
+.oc-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.oc-line time,
+.oc-note {
+  color: #5b606d;
+}
+.oc-rating {
+  color: #925400;
+  font-weight: 700;
+}
+.oc-comment {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+.oc-stars {
+  margin-block: 16px;
+}
+.oc-stars > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.oc-stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: #6f7481;
+  font-size: 30px;
+  cursor: pointer;
+}
+.oc-stars input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.oc-stars label:focus-within {
+  outline: 2px solid #6557c9;
+  border-radius: 4px;
+}
+.oc-stars label.oc-selected {
+  color: #e69a0b;
+}
+.oc-note {
+  margin-block: 8px;
+}
+.oc-print-controls,
+.oc-certificate footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.oc-print-controls {
+  margin-bottom: 16px;
+}
+.oc-certificate {
+  max-width: 1040px;
+  margin-inline: auto;
+  text-align: center;
+  padding: clamp(18px, 5vw, 64px);
+  border: 6px double #4038eb;
+  background: #fff;
+  color: #18181b;
+  display: grid;
+  gap: clamp(8px, 2vw, 18px);
+  overflow-wrap: anywhere;
+}
+.oc-certificate h1 {
+  font-size: clamp(26px, 5vw, 48px);
+  font-weight: 750;
+  color: #312bc2;
+}
+.oc-issuer {
+  color: #312bc2;
+  font-weight: 700;
+}
+.oc-recipient {
+  font-size: clamp(25px, 4vw, 42px);
+  font-weight: 750;
+}
+.oc-event-name {
+  font-size: clamp(19px, 3vw, 30px);
+  font-weight: 650;
+}
+.oc-certificate footer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #dbdce4;
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .oc-table {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .oc-table table,
+  .oc-table tbody,
+  .oc-table tr {
+    display: block;
+    min-width: 0;
+  }
+  .oc-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .oc-table tr {
+    border: 1px solid #dbdce4;
+    border-radius: 12px;
+    background: #fff;
+    margin-bottom: 8px;
+    padding: 10px;
+  }
+  .oc-table td {
+    display: grid;
+    grid-template-columns: minmax(88px, 32%) minmax(0, 1fr);
+    gap: 6px;
+    height: auto;
+    border: 0;
+    padding: 5px 0;
+  }
+  .oc-table td::before {
+    content: attr(data-label);
+    font-size: 13px;
+    color: #5b606d;
+  }
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body:has(.oc-certificate),
+  body:has(.oc-certificate) .pb-shell {
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    background: #fff;
+  }
+  .pb-shell:has(.oc-certificate) .pb-header,
+  .pb-shell:has(.oc-certificate) .mg-skip,
+  .oc-print-controls {
+    display: none;
+  }
+  .pb-shell:has(.oc-certificate) .pb-main {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .oc-certificate {
+    box-sizing: border-box;
+    max-width: none;
+    padding: 10mm 13mm;
+    gap: 3mm;
+    break-inside: avoid;
+    border-color: #302c60;
+    color: #18181b;
+  }
+  .oc-certificate h1 {
+    font-size: 29pt;
+    line-height: 1.2;
+  }
+  .oc-recipient {
+    font-size: 24pt;
+    line-height: 1.2;
+  }
+  .oc-event-name {
+    font-size: 18pt;
+    line-height: 1.2;
+  }
+  .oc-certificate footer {
+    margin-top: 3mm;
+    padding-top: 3mm;
+  }
+}

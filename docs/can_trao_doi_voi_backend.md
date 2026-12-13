@@ -27,3 +27,15 @@ Nguồn đối chiếu gồm [thiết kế Phase 4](./interfaces-design/SEvent-G
 | **Danh sách và bản in (#48–49).** Xác nhận nguồn số chứng nhận, múi giờ lấy năm cấp, quyền theo vai trò và tên người nhận, đơn vị cùng lịch sự kiện là dữ liệu lưu lúc cấp hay dữ liệu hiện tại. | Mock đệm ID sáu chữ số, dùng năm cấp theo giờ Việt Nam và đọc thông tin từ dữ liệu hiện tại. Participant chỉ xem của mình, Organiser chỉ xem sự kiện mình phụ trách, Admin được xem. Bản in dùng hộp thoại trình duyệt. |
 
 Nguồn đối chiếu gồm [thiết kế Phase 5](./interfaces-design/SEvent-Giai-doan-5-Danh-gia-va-chung-nhan.docx) và [schema thiết kế](./sevent_schema.sql). Adapter nằm tại `app/outcomes/gateway.server.ts`.
+
+## Phase 6 · Thống kê, báo cáo và XML
+
+| Nội dung cần thống nhất | Tình trạng hiện tại |
+| --- | --- |
+| **Chỉ số và điều kiện lọc (#53–54).** Cần contract tám KPI, công thức tỷ lệ nếu có, tên trường và cách điền những ngày không phát sinh lượt. | Mock dùng tổng lượt, năm số đếm trạng thái, số sự kiện và số phiên. Khoảng mặc định 90 ngày theo ngày bắt đầu phiên giờ Việt Nam, tính cả hai đầu, loại sự kiện Draft/Cancelled. Xu hướng nhóm theo ngày đăng ký thực tế của cùng tập phiên. |
+| **Chi tiết và xuất báo cáo (#55–56).** Cần tên tham số nhóm, trạng thái và phân trang, chính sách đồng nhất số liệu khi có thay đổi đồng thời, cấu trúc XML báo cáo và tên cột CSV. | Mock dùng cùng hàm lọc cho bảng, xu hướng, chi tiết và xuất. CSV có BOM UTF-8 và bảo vệ tên nhóm bắt đầu bằng công thức bảng tính. Organiser chỉ nhận báo cáo của sự kiện được giao. |
+| **Schema xuất và nhập đăng ký (#50–52).** Cần XSD chính thức, namespace, thứ tự/trường tùy chọn, quy tắc định dạng giờ và mẫu lỗi `line/column/field/message`. | Mock cấp XSD do frontend định nghĩa để chạy thử. Xuất đủ năm trạng thái, nhập chỉ Confirmed/Waitlisted. Từ chối DTD, giới hạn 2 MB và 2.000 lượt. Vị trí lỗi nghiệp vụ là vị trí phần tử đăng ký. |
+| **Quy tắc nhập và khóa giao dịch (#51, BR-52–56).** Chốt ngưỡng sức chứa, trùng lịch, quy tắc nhập sau hạn đăng ký/giờ phiên, cấp mã và thời điểm nhập; cách xử lý mất kết nối và hai tệp nhập đồng thời. | Mock kiểm tra hết dữ liệu trước khi ghi, phát hiện trùng trong tệp và dữ liệu hiện hữu, chặn trùng lịch và quá sức chứa Confirmed. Ghi theo trạng thái trong tệp, sinh mã mới và ghi `XmlImport`. Khung thời gian nhập hiện dựa vào trạng thái Published/RegistrationClosed. Backend cần giao dịch và ràng buộc nhất quán. |
+| **Onboarding Participant nhập từ XML.** Chốt gửi lời mời, đặt mật khẩu và cập nhật hồ sơ của tài khoản đã có. | Mock tạo tài khoản mới không có mật khẩu đăng nhập và giữ hồ sơ tài khoản đã tồn tại. Khi mất phản hồi, UI yêu cầu tải lại danh sách để kiểm tra trước khi nhập lại. |
+
+Adapter mock nằm tại `app/reports/gateway.server.ts`. Đối chiếu [thiết kế Phase 6](./interfaces-design/SEvent-Giai-doan-6-Thong-ke-bao-cao-va-XML.docx) trước khi ánh xạ API thật.

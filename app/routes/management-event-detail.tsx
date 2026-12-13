@@ -7,6 +7,7 @@ import { registrationGateway } from "../registration/gateway.server";
 import { loadRegistrationDrawer } from "../registration/drawer.server";
 import EventDetailMain from "../components/events/EventDetailMain";
 import { outcomesGateway } from "../outcomes/gateway.server";
+import { loadReport } from "../reports/route.server";
 import type { Route } from "./+types/management-event-detail";
 
 export const headers = noStore;
@@ -40,8 +41,9 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
       tab === "feedback" && session ? outcomeRegion(outcomes.feedback(session.id, url.searchParams)) : undefined,
       tab === "certificates" ? outcomeRegion(outcomes.eligibility(id, url.searchParams)) : undefined,
     ]);
+    const reports = tab === "reports" ? await loadReport(request, actor, url.searchParams, id) : undefined;
     return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url), canPublish, canComplete, registrations,
-      feedback, feedbackSessionId: session?.id, eligibility };
+      feedback, feedbackSessionId: session?.id, eligibility, reports };
   });
 }
 

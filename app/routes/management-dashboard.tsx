@@ -1,15 +1,21 @@
-import { PageHeading } from "../components/sharedcomponents/ManagementUI";
-import { getManagement, noStore } from "../management/route.server";
+import ReportDashboard from "../components/reports/ReportDashboard";
+import { managementActor, noStore } from "../management/route.server";
+import { managementGateway } from "../management/gateway.server";
+import { loadReport } from "../reports/route.server";
 import type { Route } from "./+types/management-dashboard";
 
 export const headers = noStore;
 export const meta = () => [{ title: "Thống kê | SEvent" }];
 
 export async function loader({ request, url }: Route.LoaderArgs) {
-  await getManagement(request, url);
-  return null;
+  const actor = await managementActor(request, url);
+  const [screen, categories] = await Promise.all([
+    loadReport(request, actor, url.searchParams),
+    managementGateway(actor, request).listCategories(),
+  ]);
+  return { screen, options: categories.map((item) => ({ id: item.id, label: item.name })) };
 }
 
-export default function ManagementDashboard() {
-  return <><PageHeading title="Thống kê" /><section className="mg-card">Thống kê và xuất báo cáo sẽ có ở giai đoạn 6.</section></>;
+export default function ManagementDashboard({ loaderData }: Route.ComponentProps) {
+  return <ReportDashboard {...loaderData} />;
 }

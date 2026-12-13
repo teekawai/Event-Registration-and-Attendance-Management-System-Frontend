@@ -3,7 +3,7 @@
 - **Actor:** Mọi role đã đăng nhập
 - **Tiền điều kiện:** Đang đăng nhập.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md)
-- **Quyền:** Mọi role. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Mọi role. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Sau khi đăng nhập hoặc tải lại trang, FE gọi `GET /auth/me` để lấy danh sách role (`roles`).

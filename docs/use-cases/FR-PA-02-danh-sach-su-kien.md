@@ -3,7 +3,7 @@
 - **Actor:** Khách, Participant (mọi role đều xem được)
 - **Tiền điều kiện:** Không cần đăng nhập.
 - **Quy tắc liên quan:** [BR-15](../01-business-rules.md)
-- **Quyền:** Public (chỉ sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Public (chỉ sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Người dùng mở trang Sự kiện.

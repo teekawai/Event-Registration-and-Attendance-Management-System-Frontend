@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-05](../01-business-rules.md), [BR-06](../01-business-rules.md), [BR-07](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở 1 phiên trong tab Phiên, xem danh sách Speaker của phiên.

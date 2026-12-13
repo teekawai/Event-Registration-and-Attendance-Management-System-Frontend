@@ -3,7 +3,7 @@
 - **Actor:** Admin
 - **Tiền điều kiện:** Đăng nhập Admin.
 - **Quy tắc liên quan:** [BR-19](../01-business-rules.md), [BR-40](../01-business-rules.md), [BR-41](../01-business-rules.md)
-- **Quyền:** Xem: Admin, Organiser. Thêm/sửa/xóa: Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Xem: Admin, Organiser. Thêm/sửa/xóa: Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Admin mở trang Địa điểm (tìm theo tên/địa chỉ, lọc sức chứa tối thiểu, sắp xếp, phân trang).

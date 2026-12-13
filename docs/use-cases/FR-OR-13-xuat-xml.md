@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-50](../01-business-rules.md), [BR-51](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab XML, bấm "Xuất danh sách đăng ký".

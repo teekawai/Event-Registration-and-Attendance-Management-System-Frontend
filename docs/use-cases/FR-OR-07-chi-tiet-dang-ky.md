@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin, Staff (sự kiện được gán), Participant (lượt của mình)
 - **Tiền điều kiện:** Có quyền với lượt đăng ký (BR-04).
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md), [BR-27](../01-business-rules.md)
-- **Quyền:** Admin, Organiser own, Staff own, Participant own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Admin, Organiser own, Staff own, Participant own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Từ danh sách đăng ký, bấm 1 dòng.

@@ -3,7 +3,7 @@
 - **Actor:** Participant
 - **Tiền điều kiện:** Đăng nhập Participant.
 - **Quy tắc liên quan:** [BR-33](../01-business-rules.md), [BR-36](../01-business-rules.md)
-- **Quyền:** Participant own (Organiser own và Admin cũng xem được 1 chứng nhận). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Participant own (Organiser own và Admin cũng xem được 1 chứng nhận). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Participant mở trang Chứng nhận của tôi, thấy danh sách: số chứng nhận, sự kiện, ngày cấp.

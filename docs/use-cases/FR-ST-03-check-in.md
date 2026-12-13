@@ -5,7 +5,7 @@
   - Phiên thuộc sự kiện Staff được gán.
   - Trong cửa sổ check-in: 30 phút trước `startAt` đến `endAt`.
 - **Quy tắc liên quan:** [BR-28](../01-business-rules.md), [BR-30](../01-business-rules.md)
-- **Quyền:** Staff own (sự kiện được gán qua `event_staff`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Staff own (sự kiện được gán qua `event_staff`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Staff nhập mã đăng ký hoặc email vào ô check-in và bấm "Check-in".

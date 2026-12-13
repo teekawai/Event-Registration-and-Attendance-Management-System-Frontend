@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này, trạng thái `Completed`.
 - **Quy tắc liên quan:** [BR-34](../01-business-rules.md), [BR-35](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Trên tab Chứng nhận, Organiser bấm "Cấp cho tất cả người đủ điều kiện" và xác nhận.

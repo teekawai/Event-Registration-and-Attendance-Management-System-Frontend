@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin (Speaker dùng qua FR-SP-03)
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-32](../01-business-rules.md)
-- **Quyền:** Admin, Organiser own, Speaker own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Admin, Organiser own, Speaker own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab Đánh giá, chọn phiên.

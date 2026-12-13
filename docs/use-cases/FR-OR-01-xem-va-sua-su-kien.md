@@ -5,7 +5,7 @@
   - Đăng nhập Organiser.
   - Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md), [BR-10](../01-business-rules.md), [BR-11](../01-business-rules.md), [BR-18](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở "Sự kiện của tôi" (mọi trạng thái của mình), chọn 1 sự kiện.

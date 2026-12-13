@@ -3,7 +3,7 @@
 - **Actor:** Admin
 - **Tiền điều kiện:** Đăng nhập Admin.
 - **Quy tắc liên quan:** [BR-10](../01-business-rules.md), [BR-11](../01-business-rules.md), [BR-12](../01-business-rules.md), [BR-13](../01-business-rules.md), [BR-14](../01-business-rules.md), [BR-16](../01-business-rules.md)
-- **Quyền:** Admin (vượt kiểm tra sở hữu). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Admin (vượt kiểm tra sở hữu). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Admin mở danh sách sự kiện (mọi trạng thái).

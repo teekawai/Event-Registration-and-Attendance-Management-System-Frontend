@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin (Staff dùng qua FR-ST-02, Speaker qua FR-SP-02)
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md), [BR-24](../01-business-rules.md)
-- **Quyền:** Admin, Organiser own, Staff own (sự kiện được gán), Speaker own (phiên được gán). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Admin, Organiser own, Staff own (sự kiện được gán), Speaker own (phiên được gán). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab Đăng ký, chọn 1 phiên.

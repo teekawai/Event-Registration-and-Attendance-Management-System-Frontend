@@ -3,7 +3,7 @@
 - **Actor:** Admin
 - **Tiền điều kiện:** Đăng nhập Admin.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md)
-- **Quyền:** Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Admin mở trang Người dùng.

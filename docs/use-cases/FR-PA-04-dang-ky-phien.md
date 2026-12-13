@@ -5,7 +5,7 @@
   - Đăng nhập Participant.
   - Sự kiện `Published`, chưa quá hạn đăng ký, phiên chưa bắt đầu.
 - **Quy tắc liên quan:** [BR-22](../01-business-rules.md), [BR-23](../01-business-rules.md), [BR-24](../01-business-rules.md), [BR-26](../01-business-rules.md), [BR-27](../01-business-rules.md)
-- **Quyền:** Participant. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Participant. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Participant bấm "Đăng ký" ở 1 phiên trên trang chi tiết sự kiện.

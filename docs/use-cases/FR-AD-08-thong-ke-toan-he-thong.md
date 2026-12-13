@@ -4,8 +4,8 @@
 - **Tiền điều kiện:** 
   - Đăng nhập Admin.
   - Có dữ liệu seed (NFR-08).
-- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard)
-- **Quyền:** Admin (toàn hệ thống). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard-đề-xuất)
+- **Quyền:** Admin (toàn hệ thống). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Admin mở Dashboard. Mặc định: 90 ngày gần nhất, nhóm theo loại sự kiện.

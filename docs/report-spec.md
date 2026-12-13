@@ -1,6 +1,6 @@
 # SEvent – Đặc tả báo cáo và dashboard
 
-> Phiên bản 1.0, ngày 07/12/2026. Chi tiết của [BR file mục 10](01-business-rules.md#10-báo-cáo-và-dashboard), dùng cho FR-AD-08, FR-AD-09, FR-OR-16, FR-OR-17 và endpoint #53–#56 ([`api-contract.md`](../api-contract.md)).
+> Phiên bản 1.0, ngày 07/12/2026. Chi tiết của [BR file mục 10](01-business-rules.md#10-báo-cáo-và-dashboard-đề-xuất), dùng cho FR-AD-08, FR-AD-09, FR-OR-16, FR-OR-17 và endpoint #53–#56 ([`api-contract.md`](../api-contract.md)).
 > Khi file này và BR file mục 10 lệch nhau, BR file thắng; sửa lại file này.
 > *(đề xuất)*: quy tắc mình tự chọn, nhóm chưa xác nhận. Ba điểm đã chốt 07/12 (Tuấn): chứng nhận tính theo sự kiện, trend lấy mọi trạng thái, tỷ lệ trả số thập phân 0–1.
 
@@ -233,7 +233,7 @@ ORDER BY r.registered_at;
 
 ## 7. Ví dụ tính tay
 
-Dữ liệu: [`../database/report-example-data.sql`](../database/report-example-data.sql) (chạy trên DB trống). Bộ lọc `from = 2026-11-01`, `to = 2026-11-30`, Admin.
+Dữ liệu: [`../database/report-example-data.sql`](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/database/report-example-data.sql) (chạy trên DB trống). Bộ lọc `from = 2026-11-01`, `to = 2026-11-30`, Admin.
 
 | Phiên | Sự kiện (loại, trạng thái) | Bắt đầu (giờ VN) | Capacity | Lượt đăng ký | Trong phạm vi? |
 |---|---|---|---|---|---|

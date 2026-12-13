@@ -3,7 +3,7 @@
 - **Actor:** Admin
 - **Tiền điều kiện:** Đăng nhập Admin.
 - **Quy tắc liên quan:** [BR-40](../01-business-rules.md), [BR-41](../01-business-rules.md)
-- **Quyền:** Xem: Public. Thêm/sửa/xóa: Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Xem: Public. Thêm/sửa/xóa: Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Admin mở trang Loại sự kiện, thấy danh sách (sắp theo tên, kèm số sự kiện).

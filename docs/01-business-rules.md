@@ -15,7 +15,7 @@
 | 7 | [Chứng nhận](#7-chứng-nhận) | BR-33…36 |
 | 8 | [Dữ liệu danh mục](#8-dữ-liệu-danh-mục) | BR-40…41 |
 | 9 | [Nhập/xuất XML](#9-nhậpxuất-xml) | BR-50…56 |
-| 10 | [Báo cáo và dashboard](#10-báo-cáo-và-dashboard) | (công thức KPI) |
+| 10 | [Báo cáo và dashboard](#10-báo-cáo-và-dashboard-đề-xuất) | (công thức KPI) |
 
 ---
 
@@ -23,7 +23,7 @@
 - **BR-01** Email là tên đăng nhập của mọi tài khoản (mọi role). Email không phân biệt hoa thường, được chuẩn hóa về chữ thường trước khi lưu và so sánh, và **duy nhất toàn hệ thống**. Với tài khoản Staff/Speaker, Organiser nhập email như các tài khoản khác (ví dụ `staff1@example.com`), không có mã riêng của Organiser.
 - **BR-02** Đăng nhập sai email hoặc mật khẩu đều trả cùng một thông báo "Email hoặc mật khẩu không đúng" (không tiết lộ email có tồn tại hay không).
 - **BR-03** Xác thực bằng **JWT stateless kèm refresh token**, server không lưu phiên. Access token chứa `sub` (user id), `email`, `name`, `role`. Khi access token hết hạn, FE dùng refresh token để xin access token mới (`POST /auth/refresh`, #3a). Thời hạn: access token **15 phút**, refresh token **7 ngày** (chốt 07/12). Refresh **chỉ cấp access token mới** (role đọc lại từ DB), không cấp refresh token mới (không xoay vòng: không lưu trạng thái thì xoay vòng chỉ kéo dài hạn vô thời hạn); refresh token hết hạn thì người dùng đăng nhập lại. Hệ quả của thiết kế stateless: token không thu hồi được trước khi hết hạn, nên access token để ngắn; đăng xuất chỉ xóa token phía FE.
-- **BR-04** Mọi quyền được kiểm tra ở BE theo 2 lớp: (1) role ([ma trận quyền](00-overview.md#7-ma-trận-phân-quyền)); (2) quyền sở hữu: Organiser chỉ thao tác sự kiện của mình, Staff chỉ sự kiện được gán, Speaker chỉ phiên được gán, Participant chỉ dữ liệu của mình. Không có quyền sở hữu thì trả `403`; tài nguyên không tồn tại thì `404`. Admin vượt qua kiểm tra sở hữu.
+- **BR-04** Mọi quyền được kiểm tra ở BE theo 2 lớp: (1) role ([ma trận quyền](00-overview.md#7-ma-trận-phân-quyền-đề-xuất)); (2) quyền sở hữu: Organiser chỉ thao tác sự kiện của mình, Staff chỉ sự kiện được gán, Speaker chỉ phiên được gán, Participant chỉ dữ liệu của mình. Không có quyền sở hữu thì trả `403`; tài nguyên không tồn tại thì `404`. Admin vượt qua kiểm tra sở hữu.
 - **BR-05** Mật khẩu 8–64 ký tự, có ít nhất 1 chữ cái và 1 chữ số; lưu bằng BCrypt. *(đề xuất)*
 - **BR-06** Họ tên 2–100 ký tự. SĐT (nếu có) 9–15 chữ số, được phép có dấu `+` ở đầu. Tên đơn vị tối đa 200 ký tự. *(đề xuất)*
 - **BR-07** Organiser (hoặc Admin) gán Staff vào sự kiện / Speaker vào phiên bằng email. Email đã là tài khoản cá nhân thì gán luôn, thêm role `Staff`/`Speaker` nếu chưa có, **không sửa hồ sơ**. Email chưa có tài khoản thì tạo tài khoản cá nhân **chưa kích hoạt** với họ tên (bắt buộc), SĐT, đơn vị do Organiser nhập, role `Participant` + `Staff`/`Speaker`; Organiser **không đặt mật khẩu** (A4) mà nhận **mã kích hoạt** (BR-08) để báo cho người đó. Tài khoản đã có nhưng chưa kích hoạt cũng được cấp mã mới khi gán. Email thuộc tài khoản `Admin`/`Organiser` → `409`. Gán trùng → `409`. Gỡ chỉ xóa phân công, không xóa tài khoản, không bỏ role. Organiser nào cũng gán được bất kỳ tài khoản cá nhân nào (chốt 07/12, thay quy tắc "thuộc Organiser đã tạo" ngày 06/12).

@@ -7,7 +7,7 @@ File này chứa **mọi phần chung** của SRS. Quy tắc nghiệp vụ ở [
 
 **Cách đọc mã:** `FR-xx-nn` là yêu cầu chức năng (giữ nguyên mã của đề), `BR-nn` là quy tắc nghiệp vụ, `NFR-nn` là yêu cầu phi chức năng. Code, test và PR ghi mã này khi liên quan, ví dụ commit `feat(registration): auto-promote waitlist (BR-23)`.
 
-Mục lục: [1. Mục đích](#1-mục-đích) · [2. Phạm vi](#2-phạm-vi) · [3. Vai trò](#3-vai-trò-người-dùng) · [4. Thuật ngữ](#4-thuật-ngữ) · [5. Giả định](#5-giả-định-và-ràng-buộc) · [6. Phi chức năng & stack](#6-yêu-cầu-phi-chức-năng-và-tech-stack) · [7. Ma trận quyền](#7-ma-trận-phân-quyền) · [8. Luồng end-to-end](#8-luồng-nghiệp-vụ-chính-end-to-end) · [9. Use case](#9-danh-sách-use-case) · [10. Quyết định](#10-quyết-định-đã-chốt)
+Mục lục: [1. Mục đích](#1-mục-đích) · [2. Phạm vi](#2-phạm-vi) · [3. Vai trò](#3-vai-trò-người-dùng) · [4. Thuật ngữ](#4-thuật-ngữ) · [5. Giả định](#5-giả-định-và-ràng-buộc) · [6. Phi chức năng & stack](#6-yêu-cầu-phi-chức-năng-và-tech-stack) · [7. Ma trận quyền](#7-ma-trận-phân-quyền-đề-xuất) · [8. Luồng end-to-end](#8-luồng-nghiệp-vụ-chính-end-to-end) · [9. Use case](#9-danh-sách-use-case) · [10. Quyết định](#10-quyết-định-đã-chốt)
 
 ---
 
@@ -92,8 +92,8 @@ Cột "Code" là tên dùng thống nhất trong code BE/FE và DB. Không đặ
 
 Tài liệu liên quan:
 - [`../api-contract.md`](../api-contract.md): danh sách endpoint (method, path, mô tả). **Nguồn sự thật cho API.**
-- [`../database/sevent_schema.sql`](../database/sevent_schema.sql), `../database/sevent_erd.drawio`: thiết kế CSDL.
-- [`../CONTRIBUTING.md`](../CONTRIBUTING.md): quy ước code, branch, commit, PR, CI.
+- [`../database/sevent_schema.sql`](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/database/sevent_schema.sql), `../database/sevent_erd.drawio`: thiết kế CSDL.
+- [`../CONTRIBUTING.md`](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/CONTRIBUTING.md): quy ước code, branch, commit, PR, CI.
 - [`report-spec.md`](report-spec.md): chi tiết công thức báo cáo, ví dụ tính tay, SQL đối chiếu; phần tối thiểu ở BR file mục 10.
 
 ## 7. Ma trận phân quyền *(đề xuất)*
@@ -152,7 +152,7 @@ Luồng thầy yêu cầu: *Create → Publish → Register → Confirm/Waitlist
 
 Route, màn hình và chi tiết UI trong các use case là đề xuất; nhóm sẽ chốt sau (UI để sau).
 
-42 chức năng, mỗi chức năng 1 file trong `use-cases/`. Ai làm chức năng nào xem [bản kế hoạch và phân công](../plan.md). "Trạng thái": `Chưa làm` → `Đang làm` → `Xong` (xong = đạt Definition of Done trong CONTRIBUTING mục 11).
+42 chức năng, mỗi chức năng 1 file trong `use-cases/`. Ai làm chức năng nào xem [bản kế hoạch và phân công](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/plan.md). "Trạng thái": `Chưa làm` → `Đang làm` → `Xong` (xong = đạt Definition of Done trong CONTRIBUTING mục 11).
 
 | Mã | Tên | File | Trạng thái |
 |---|---|---|---|

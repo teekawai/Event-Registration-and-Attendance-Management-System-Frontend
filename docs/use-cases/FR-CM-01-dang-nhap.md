@@ -5,7 +5,7 @@
   - Chưa đăng nhập (hoặc access token đã hết hạn).
   - Tài khoản đã tồn tại.
 - **Quy tắc liên quan:** [BR-01](../01-business-rules.md), [BR-02](../01-business-rules.md), [BR-03](../01-business-rules.md), [BR-05](../01-business-rules.md)
-- **Quyền:** Public. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Public. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Người dùng mở trang đăng nhập, nhập email + mật khẩu, bấm "Đăng nhập".

@@ -3,7 +3,7 @@
 - **Actor:** Khách, Participant
 - **Tiền điều kiện:** Sự kiện công khai (BR-15).
 - **Quy tắc liên quan:** [BR-15](../01-business-rules.md)
-- **Quyền:** Public (sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Public (sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Người dùng mở 1 sự kiện.

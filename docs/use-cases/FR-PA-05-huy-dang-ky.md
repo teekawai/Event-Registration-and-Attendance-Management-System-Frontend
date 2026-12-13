@@ -5,7 +5,7 @@
   - Lượt đăng ký của mình, trạng thái `Confirmed` hoặc `Waitlisted`.
   - Phiên chưa bắt đầu.
 - **Quy tắc liên quan:** [BR-23](../01-business-rules.md), [BR-25](../01-business-rules.md), [BR-27](../01-business-rules.md)
-- **Quyền:** Participant own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Participant own. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Participant bấm "Hủy" ở 1 lượt trong Đăng ký của tôi và xác nhận.

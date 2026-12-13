@@ -3,7 +3,7 @@
 - **Actor:** Speaker
 - **Tiền điều kiện:** Phiên được gán cho Speaker này.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md)
-- **Quyền:** Speaker own (phiên). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Speaker own (phiên). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Speaker mở 1 phiên, tab Người tham dự.

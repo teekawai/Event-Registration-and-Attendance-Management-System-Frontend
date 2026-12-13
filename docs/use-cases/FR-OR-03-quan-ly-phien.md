@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này, ở `Draft` hoặc `Published` (BR-17).
 - **Quy tắc liên quan:** [BR-17](../01-business-rules.md), [BR-18](../01-business-rules.md), [BR-19](../01-business-rules.md), [BR-20](../01-business-rules.md), [BR-21](../01-business-rules.md), [BR-23](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab Phiên, thấy danh sách phiên sắp theo giờ bắt đầu (kèm số đã đăng ký / chờ / còn chỗ).

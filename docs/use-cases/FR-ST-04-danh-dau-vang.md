@@ -5,7 +5,7 @@
   - Phiên thuộc sự kiện Staff được gán.
   - Phiên đã kết thúc (sau `endAt`).
 - **Quy tắc liên quan:** [BR-29](../01-business-rules.md)
-- **Quyền:** Staff own (sự kiện được gán qua `event_staff`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Staff own (sự kiện được gán qua `event_staff`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Staff bấm "Chốt điểm danh" và xác nhận.

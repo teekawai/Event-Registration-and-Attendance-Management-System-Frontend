@@ -3,7 +3,7 @@
 - **Actor:** Speaker
 - **Tiền điều kiện:** Đăng nhập Speaker.
 - **Quy tắc liên quan:** [BR-04](../01-business-rules.md)
-- **Quyền:** Speaker (phiên được gán qua `session_speakers`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Speaker (phiên được gán qua `session_speakers`). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Speaker mở trang Phiên của tôi.

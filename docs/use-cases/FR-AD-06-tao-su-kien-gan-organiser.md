@@ -39,6 +39,32 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #6 `GET /users/organisers/options`
 - #7 `GET /categories`
 
+### Mẫu JSON
+#18 `POST /events` (Admin). Request:
+```json
+{
+  "name": "Workshop AI ứng dụng",
+  "description": "Giới thiệu các ứng dụng AI trong công việc.",
+  "categoryId": 2,
+  "organiserId": 3,
+  "startAt": "2026-12-20T08:00:00+07:00",
+  "endAt": "2026-12-20T16:00:00+07:00",
+  "registrationDeadline": "2026-12-19T08:00:00+07:00"
+}
+```
+Response `201`, header `Location: /api/events/5`, body như #17 ([FR-PA-03](FR-PA-03-chi-tiet-su-kien.md#mẫu-json)) với `"status": "Draft"`, `"sessions": []`.
+
+Lỗi `400` (BR-10):
+```json
+{
+  "status": 400,
+  "code": "VALIDATION_FAILED",
+  "title": "Thời gian bắt đầu phải ở tương lai.",
+  "errors": { "startAt": ["Thời gian bắt đầu phải ở tương lai."] }
+}
+```
+Loại hoặc Organiser không tồn tại → `404 NOT_FOUND`. Role khác Admin → `403 FORBIDDEN`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given startAt ở quá khứ, When tạo, Then `400`
 - [ ] Given tạo thành công, Then trạng thái là `Draft` và `status-history` có 1 dòng `null → Draft`

@@ -23,5 +23,14 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #40 `GET /sessions/{sessionId}/waitlist`
 
+### Mẫu JSON
+#40 `GET /sessions/12/waitlist` (Organiser chủ sự kiện, Admin). Không phân trang. Response `200`, rỗng thì `[]`:
+```json
+[
+  { "position": 1, "id": 350, "code": "H8JK2MNP", "participantId": 45, "fullName": "Lê Văn Cường", "email": "cuong.le@example.com", "registeredAt": "2026-12-10T03:00:00+00:00" },
+  { "position": 2, "id": 352, "code": "Q3RS6TUV", "participantId": 47, "fullName": "Phạm Thị Dung", "email": "dung.pham@example.com", "registeredAt": "2026-12-10T03:05:00+00:00" }
+]
+```
+
 ## Tiêu chí chấp nhận
 - [ ] Given 3 người chờ, When người số 1 được đẩy lên, Then người số 2 và 3 thành số 1 và 2 (BR-24 tính khi đọc)

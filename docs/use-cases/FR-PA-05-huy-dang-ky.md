@@ -27,6 +27,13 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #37 `POST /registrations/{id}/cancel`
 
+### Mẫu JSON
+#37 `POST /registrations/345/cancel` (Participant chủ lượt), không có body. Response `200`:
+```json
+{ "id": 345, "code": "K7M2QX9A", "sessionId": 12, "status": "Cancelled", "waitlistPosition": null, "registeredAt": "2026-12-10T02:15:00+00:00" }
+```
+Lỗi: lượt của người khác → `403 FORBIDDEN`; đã hủy, đã điểm danh hoặc phiên đã bắt đầu → `422 INVALID_STATE`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given phiên đầy, có người chờ số 1, When 1 người `Confirmed` hủy, Then người chờ số 1 thành `Confirmed` với lịch sử người đổi = hệ thống (quy tắc biên)
 - [ ] Given lượt `Waitlisted` hủy, Then không ai được đẩy lên và số thứ tự của người phía sau giảm 1

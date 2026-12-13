@@ -32,6 +32,27 @@
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #35 `POST /sessions/{sessionId}/registrations`
 
+### Mẫu JSON
+#35 `POST /sessions/12/registrations` (Participant), không có body. Response `201`, header `Location: /api/registrations/345`:
+```json
+{ "id": 345, "code": "K7M2QX9A", "sessionId": 12, "status": "Confirmed", "waitlistPosition": null, "registeredAt": "2026-12-10T02:15:00+00:00" }
+```
+Hết chỗ: `"status": "Waitlisted", "waitlistPosition": 3`.
+
+Lỗi `409 SCHEDULE_CONFLICT`:
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Trùng giờ với phiên \"Khai mạc\" bạn đã đăng ký.",
+  "status": 409,
+  "instance": "/api/sessions/13/registrations",
+  "code": "SCHEDULE_CONFLICT",
+  "errors": null,
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}
+```
+Phiên không tồn tại → `404`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given phiên còn 1 chỗ, When 2 người đăng ký cùng lúc, Then đúng 1 người `Confirmed`, người kia `Waitlisted` số 1
 - [ ] Given phiên capacity 2 có 1 `Confirmed`, When người thứ 2 rồi thứ 3 đăng ký, Then `Confirmed` rồi `Waitlisted` số 1 (quy tắc biên)

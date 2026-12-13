@@ -16,6 +16,8 @@
 - 2b. Trùng giờ với phiên khác cùng địa điểm → `409 SCHEDULE_CONFLICT` (BR-19).
 - 2c. Giảm `capacity` dưới số `Confirmed + Attended` → `422` (BR-20).
 - 2d. Sự kiện không ở `Draft`/`Published` → `422 INVALID_STATE`.
+- 2e. Địa điểm không tồn tại hoặc đã xóa → `404` (Tuấn chốt 10/12, giống FR-AD-06 4a).
+- 2f. Đổi `startAt`/`endAt` của phiên đã có lượt `Confirmed`/`Waitlisted`: vẫn lưu, **không** kiểm tra trùng lịch của người đã đăng ký (BR-22 mục 4 chỉ áp dụng lúc đăng ký). Organiser tự báo người đăng ký qua danh sách có email (FR-OR-06) hoặc file XML (FR-OR-13); người tham gia thấy giờ mới ở FR-PA-06 (Tuấn chốt 10/12, review #150).
 - 4a. Phiên đã có lượt đăng ký (kể cả đã hủy) → `409` (BR-21).
 
 ## Dữ liệu
@@ -36,6 +38,44 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #25 `PUT /sessions/{id}`
 - #26 `DELETE /sessions/{id}`
 - #11 `GET /venues`
+
+### Mẫu JSON
+#23 `GET /events/5/sessions`: cùng phạm vi xem với #17 (sự kiện chưa công khai: khách → `404`, Organiser khác → `403`). Response `200` là mảng phiên sắp theo `startAt`, mỗi phần tử giống một phần tử `sessions` của #17 ([FR-PA-03](FR-PA-03-chi-tiet-su-kien.md#mẫu-json)).
+
+#24 `POST /events/5/sessions` và #25 `PUT /sessions/11` (Organiser chủ sự kiện, Admin). Request:
+```json
+{
+  "title": "AI cho người mới",
+  "venueId": 1,
+  "startAt": "2026-12-20T08:00:00+07:00",
+  "endAt": "2026-12-20T10:00:00+07:00",
+  "capacity": 100
+}
+```
+Response `201` (#24) hoặc `200` (#25): một phiên. Ở #25, nếu tăng `capacity` thì `confirmedCount`/`waitlistCount` đã tính sau khi đẩy danh sách chờ (BR-23).
+```json
+{
+  "id": 11,
+  "title": "AI cho người mới",
+  "startAt": "2026-12-20T01:00:00+00:00",
+  "endAt": "2026-12-20T03:00:00+00:00",
+  "venueId": 1,
+  "venueName": "Hội trường A",
+  "capacity": 100,
+  "confirmedCount": 0,
+  "waitlistCount": 0,
+  "availableSeats": 100,
+  "speakers": []
+}
+```
+
+#26 `DELETE /sessions/11`: `204`, không có body.
+
+Lỗi:
+- Thiếu trường, `startAt ≥ endAt`, phiên ngoài khoảng sự kiện, `capacity` < 1 hoặc > sức chứa địa điểm → `400 VALIDATION_FAILED`.
+- Địa điểm không tồn tại hoặc đã xóa, sự kiện/phiên không tồn tại → `404 NOT_FOUND`. Sự kiện của Organiser khác → `403 FORBIDDEN`.
+- Trùng giờ phiên khác cùng địa điểm → `409 SCHEDULE_CONFLICT`. Xóa phiên đã có lượt đăng ký → `409 CONFLICT`.
+- Sự kiện không ở `Draft`/`Published`, hoặc giảm `capacity` dưới `Confirmed + Attended` → `422 INVALID_STATE`.
 
 ## Tiêu chí chấp nhận
 - [ ] Given phiên A 08:00–10:00 tại Hội trường A, When tạo phiên B 09:00–11:00 cùng hội trường, Then `409 SCHEDULE_CONFLICT`

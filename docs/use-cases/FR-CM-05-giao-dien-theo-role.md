@@ -6,9 +6,9 @@
 - **Quyền:** Mọi role. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
 
 ## Luồng chính
-1. Sau khi đăng nhập hoặc tải lại trang, FE gọi `GET /auth/me` để lấy role hiện tại.
-2. FE dựng menu chỉ gồm các mục của role đó.
-3. FE bảo vệ route: mỗi route khai báo role được phép.
+1. Sau khi đăng nhập hoặc tải lại trang, FE gọi `GET /auth/me` để lấy danh sách role (`roles`).
+2. FE dựng menu gồm các mục của **mọi** role người đó có (ví dụ `Participant` + `Staff` thấy cả "Sự kiện", "Đăng ký của tôi" và "Phiên điểm danh").
+3. FE bảo vệ route: mỗi route khai báo role được phép; vào được nếu có ít nhất 1 role khớp.
 
 ## Luồng thay thế / lỗi
 - 3a. Vào route không đúng role → chuyển tới trang `/403`.
@@ -29,4 +29,4 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 ## Tiêu chí chấp nhận
 - [ ] Given đăng nhập Participant, When gõ URL `/admin/users`, Then thấy trang 403
 - [ ] Given đăng nhập Participant, When gọi thẳng API `GET /users`, Then BE trả `403`
-- [ ] Given đăng nhập Staff, Then menu chỉ có "Phiên điểm danh" và "Đăng xuất"
+- [ ] Given tài khoản `Participant` + `Staff`, Then menu có mục của Participant và "Phiên điểm danh", không có mục của Organiser/Admin

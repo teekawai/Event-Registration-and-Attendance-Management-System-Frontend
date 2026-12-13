@@ -26,6 +26,12 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #42 `POST /sessions/{sessionId}/attendance/finalize`
 
+#42 `POST /sessions/12/attendance/finalize` (Staff được gán), không có body. `200 OK`:
+```json
+{ "markedAbsent": 7 }
+```
+Phiên chưa kết thúc (1a): `422 INVALID_STATE`. Sự kiện đã `Completed` (BR-30, điểm danh đã khóa): `422 INVALID_STATE`. Không phải Staff của sự kiện: `403`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given 90 `Attended` và 7 `Confirmed`, When chốt, Then `markedAbsent = 7`
 - [ ] Given đã chốt, When chốt lại, Then `markedAbsent = 0`

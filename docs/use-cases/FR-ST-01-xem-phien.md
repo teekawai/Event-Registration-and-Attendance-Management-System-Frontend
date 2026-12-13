@@ -24,6 +24,28 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #33 `GET /me/staff-sessions`
 
+#33 `GET /me/staff-sessions` (Staff): phiên của các sự kiện được gán; đang diễn ra trước, rồi sắp tới (gần nhất trước), cuối cùng đã qua (mới qua trước). Số đếm để hiện thẻ có mặt / vắng / chưa điểm danh (`confirmed`).
+```json
+[
+  {
+    "sessionId": 12,
+    "sessionTitle": "AI trong giáo dục",
+    "startAt": "2026-12-20T01:00:00Z",
+    "endAt": "2026-12-20T03:00:00Z",
+    "eventId": 5,
+    "eventName": "Hội thảo AI 2026",
+    "eventStatus": "Published",
+    "venueId": 3,
+    "venueName": "Hội trường A",
+    "capacity": 120,
+    "confirmed": 7,
+    "attended": 90,
+    "absent": 0
+  }
+]
+```
+Chưa được gán sự kiện nào (2a): `[]`. Không có role Staff: `403`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given phiên A đang diễn ra, B ngày mai, C hôm qua, Then thứ tự A, B, C
 - [ ] Given Staff bị gỡ khỏi sự kiện, Then không còn thấy phiên của sự kiện đó

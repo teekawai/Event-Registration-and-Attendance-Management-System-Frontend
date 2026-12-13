@@ -22,5 +22,11 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #43 `GET /sessions/{sessionId}/attendance/summary`
 
+#43 `GET /sessions/12/attendance/summary` (Admin, Organiser chủ sự kiện, Staff của sự kiện, Speaker của phiên). `attendanceRate` = `attended / (attended + absent)`, số thập phân 0–1 làm tròn 4 chữ số (giống KPI "Tỷ lệ có mặt" của báo cáo), `null` khi mẫu số 0.
+```json
+{ "sessionId": 12, "capacity": 120, "confirmed": 0, "attended": 90, "absent": 7, "waitlisted": 2, "cancelled": 3, "attendanceRate": 0.9278 }
+```
+Không có quyền với phiên: `403`; phiên không tồn tại: `404`.
+
 ## Tiêu chí chấp nhận
-- [ ] Given 90 có mặt, 7 vắng, Then `attendanceRate = 92.78`
+- [ ] Given 90 có mặt, 7 vắng, Then `attendanceRate = 0.9278` (0–1, làm tròn 4 chữ số như báo cáo, report-spec mục 3; chốt 10/12)

@@ -29,6 +29,38 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #36 `GET /me/registrations`
 - #39 `GET /registrations/{id}`
 
+### Mẫu JSON
+#36 `GET /me/registrations?status=Waitlisted&sort=sessionStartAt&page=1&pageSize=10` (Participant). Mặc định `sort=-registeredAt`. Response `200`:
+```json
+{
+  "items": [
+    {
+      "id": 346,
+      "code": "P4TR8WZC",
+      "status": "Waitlisted",
+      "waitlistPosition": 1,
+      "registeredAt": "2026-12-10T02:20:00+00:00",
+      "checkInAt": null,
+      "sessionId": 13,
+      "sessionTitle": "Thực hành prompt",
+      "sessionStartAt": "2026-12-20T03:00:00+00:00",
+      "sessionEndAt": "2026-12-20T05:00:00+00:00",
+      "venueName": "Hội trường A",
+      "eventId": 5,
+      "eventName": "Workshop AI ứng dụng",
+      "eventStatus": "Published",
+      "canCancel": true,
+      "canFeedback": false
+    }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+#39 `GET /registrations/{id}`: mẫu ở FR-OR-07.
+
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện bị hủy, Then lượt vẫn hiện với trạng thái `Cancelled`
 - [ ] Given lượt `Waitlisted`, Then hiện số thứ tự chờ

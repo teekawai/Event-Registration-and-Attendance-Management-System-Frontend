@@ -23,5 +23,24 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #34 `GET /me/speaker-sessions`
 
+#34 `GET /me/speaker-sessions` (Speaker): mảng các phiên được gán, sắp theo `startAt` tăng dần. `registrationCount` là số lượt có chỗ (`Confirmed` + `Attended` + `Absent`), không tính `Waitlisted` và `Cancelled` (chốt 10/12); `eventStatus` để FE đánh dấu sự kiện chưa công bố hoặc đã hủy.
+```json
+[
+  {
+    "sessionId": 12,
+    "sessionTitle": "AI trong giáo dục",
+    "startAt": "2026-12-20T02:00:00Z",
+    "endAt": "2026-12-20T03:30:00Z",
+    "eventId": 5,
+    "eventName": "Hội thảo AI 2026",
+    "eventStatus": "Published",
+    "venueId": 3,
+    "venueName": "Hội trường A",
+    "registrationCount": 48
+  }
+]
+```
+Chưa được gán phiên nào (2a): `[]`. Không có role Speaker: `403`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given Speaker được gán 2 phiên ở 2 sự kiện, Then thấy cả 2

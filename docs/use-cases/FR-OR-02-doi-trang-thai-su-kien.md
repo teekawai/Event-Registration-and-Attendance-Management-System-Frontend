@@ -32,6 +32,44 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #21 `POST /events/{id}/status`
 - #22 `GET /events/{id}/status-history`
 
+### Mẫu JSON
+#21 `POST /events/5/status` (Organiser chủ sự kiện, Admin). Request:
+```json
+{ "toStatus": "Cancelled", "note": "Diễn giả chính không tham gia được" }
+```
+`note` chỉ bắt buộc khi `toStatus` là `Cancelled`. Response `200`: như #17 ([FR-PA-03](FR-PA-03-chi-tiet-su-kien.md#mẫu-json)) với trạng thái mới.
+
+Lỗi:
+- Chuyển sai sơ đồ, công bố khi chưa có phiên hoặc hạn đăng ký đã qua, `Completed` trước `endAt` → `422 INVALID_STATE`:
+  ```json
+  { "status": 422, "code": "INVALID_STATE", "title": "Sự kiện cần ít nhất 1 phiên trước khi công bố.", "errors": null }
+  ```
+- Hủy thiếu `note` → `400 VALIDATION_FAILED`, `errors.note`.
+
+#22 `GET /events/5/status-history` (Organiser chủ sự kiện, Admin), mới nhất trước. Response `200`:
+```json
+[
+  {
+    "id": 9,
+    "fromStatus": "Published",
+    "toStatus": "Cancelled",
+    "changedById": 3,
+    "changedByName": "Trần Thị Bình",
+    "changedAt": "2026-12-10T02:00:00+00:00",
+    "note": "Diễn giả chính không tham gia được"
+  },
+  {
+    "id": 4,
+    "fromStatus": null,
+    "toStatus": "Draft",
+    "changedById": 1,
+    "changedByName": "Quản trị viên",
+    "changedAt": "2026-12-07T03:00:00+00:00",
+    "note": null
+  }
+]
+```
+
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện `Draft` không có phiên, When công bố, Then `422`
 - [ ] Given sự kiện `Published` có 10 `Confirmed` + 3 `Waitlisted`, When hủy, Then cả 13 lượt thành `Cancelled` và mỗi lượt có 1 dòng lịch sử note "Sự kiện bị hủy"

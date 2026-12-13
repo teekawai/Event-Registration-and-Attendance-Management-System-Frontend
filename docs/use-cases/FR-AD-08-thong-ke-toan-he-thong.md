@@ -36,7 +36,77 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #54 `GET /reports/trend`
 - #55 `GET /reports/details`
 
+### Mẫu JSON
+Số liệu là ví dụ tính tay ở [report-spec.md mục 7](../report-spec.md#7-ví-dụ-tính-tay). Công thức, mặc định và lỗi: [report-spec.md](../report-spec.md).
+
+#53 `GET /reports/summary?from=2026-11-01&to=2026-11-30&groupBy=category` (Admin). Response `200` (cắt bớt dòng thứ 2):
+```json
+{
+  "kpis": {
+    "totalRegistrations": 7,
+    "attendanceRate": 0.75,
+    "cancellationRate": 0.2222,
+    "fillRate": 0.8571,
+    "waitlisted": 1,
+    "averageRating": 4.33,
+    "absent": 1,
+    "certificatesIssued": 3
+  },
+  "rows": [
+    {
+      "groupId": 1,
+      "groupName": "Hội thảo",
+      "confirmed": 0,
+      "waitlisted": 1,
+      "cancelled": 1,
+      "attended": 3,
+      "absent": 1,
+      "capacity": 4,
+      "totalRegistrations": 5,
+      "attendanceRate": 0.75,
+      "cancellationRate": 0.1667,
+      "fillRate": 1,
+      "averageRating": 4.33,
+      "certificatesIssued": 3
+    }
+  ]
+}
+```
+
+#54 `GET /reports/trend?from=2026-11-01&to=2026-11-30`. Response `200`:
+```json
+[
+  { "date": "2026-10-20", "count": 2 },
+  { "date": "2026-10-25", "count": 1 },
+  { "date": "2026-11-01", "count": 2 }
+]
+```
+
+#55 `GET /reports/details?from=2026-11-01&to=2026-11-30&groupBy=category&groupId=1&status=Absent`. Response `200` (phân trang theo NFR-07):
+```json
+{
+  "items": [
+    {
+      "id": 3,
+      "code": "AAAAAAA3",
+      "status": "Absent",
+      "registeredAt": "2026-11-01T17:30:00+00:00",
+      "sessionId": 1,
+      "sessionTitle": "AI cơ bản",
+      "eventId": 1,
+      "eventName": "Hội thảo AI",
+      "participantName": "Người tham gia 3",
+      "participantEmail": "p3@example.com"
+    }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+
 ## Tiêu chí chấp nhận
-- [ ] Given bấm số "Absent = 70" của nhóm Ngày hội việc làm, Then danh sách drill-down có đúng 70 dòng (`totalItems` = 70)
+- [ ] Given bấm số "Absent = 70" của nhóm Ngày hội việc làm, Then danh sách drill-down có đúng 70 dòng (`totalCount` = 70)
 - [ ] Given sự kiện `Draft` hoặc `Cancelled` có lượt đăng ký, Then không được tính vào KPI
 - [ ] Given Participant đăng ký thêm 1 lượt trong phạm vi lọc, When tải lại dashboard, Then Tổng lượt đăng ký tăng 1 (kịch bản demo)

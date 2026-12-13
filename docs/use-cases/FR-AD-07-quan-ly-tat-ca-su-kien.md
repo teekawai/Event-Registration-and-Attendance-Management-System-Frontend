@@ -36,6 +36,15 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #21 `POST /events/{id}/status`
 - #22 `GET /events/{id}/status-history`
 
+### Mẫu JSON
+- #16 `GET /events?organiserId=3&status=Draft&sort=-createdAt`: Admin thấy mọi trạng thái, lọc được `organiserId`. Response như [FR-PA-02](FR-PA-02-danh-sach-su-kien.md#mẫu-json). Organiser nhận sự kiện của mình (mọi trạng thái) và sự kiện công khai của người khác; `organiserId` bị bỏ qua.
+- #17, #19: mẫu ở [FR-PA-03](FR-PA-03-chi-tiet-su-kien.md#mẫu-json) và [FR-OR-01](FR-OR-01-xem-va-sua-su-kien.md#mẫu-json); Admin gửi thêm `"organiserId": 4` trong #19 để đổi Organiser.
+- #20 `DELETE /events/5` (Admin): `204`, không có body. Sự kiện không ở `Draft`:
+  ```json
+  { "status": 422, "code": "INVALID_STATE", "title": "Chỉ xóa được sự kiện ở trạng thái Draft. Sự kiện đã công bố chỉ có thể hủy.", "errors": null }
+  ```
+- #21, #22: mẫu ở [FR-OR-02](FR-OR-02-doi-trang-thai-su-kien.md#mẫu-json).
+
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện `Published`, When Admin xóa, Then `422`
 - [ ] Given sự kiện `Draft` có 2 phiên, When xóa, Then sự kiện và phiên đều mất (BR-13)

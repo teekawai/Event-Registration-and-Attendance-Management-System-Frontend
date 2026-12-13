@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](./api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
 
@@ -54,7 +54,7 @@ Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-gia
 - [ ] **FR-AD-06, FR-AD-07** · Admin tạo sự kiện `Draft`, gán Organiser và quản lý danh sách, chi tiết, trạng thái sự kiện. Xử lý quy tắc chỉ xóa sự kiện `Draft`.
 - [ ] **FR-OR-01, FR-OR-02** · Organiser xem và sửa sự kiện của mình, chuyển trạng thái, nhập lý do khi hủy và xem lịch sử trạng thái. Dùng chung phần chi tiết phù hợp với Admin.
 - [ ] **FR-OR-03** · Quản lý phiên, địa điểm, khung giờ và sức chứa. Hiển thị lỗi lịch, sức chứa và ràng buộc khi xóa phiên.
-- [ ] **FR-OR-04, FR-OR-05** · Thêm, gán và gỡ Staff theo sự kiện, Speaker theo phiên. Xác nhận với backend cách nhận diện tài khoản Staff do Organiser quản lý.
+- [ ] **FR-OR-04, FR-OR-05** · Thêm, gán và gỡ Staff theo sự kiện, Speaker theo phiên. Gán theo email, tài khoản chưa có thì Backend tạo tài khoản chưa kích hoạt và trả `activationCode` (BR-07, BR-08).
 
 **Nghiệm thu** · Admin tạo và giao sự kiện. Organiser tạo phiên, gán nhân sự và công bố được sự kiện hợp lệ. Luồng công bố yêu cầu sự kiện có phiên và còn hạn đăng ký.
 

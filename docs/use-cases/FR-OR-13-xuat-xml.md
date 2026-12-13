@@ -23,6 +23,24 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #50 `GET /events/{eventId}/registrations/export`
 
+#50 `GET /events/5/registrations/export` (Organiser chủ sự kiện, Admin): `200`, `Content-Type: application/xml`, `Content-Disposition: attachment; filename=registrations-event-5.xml`. Thời gian ghi theo UTC. Phần tử `phone` bỏ khi không có. XSD ở `Event-Registration-and-Attendance-Management-System-Backend/Xml/registrations.xsd`, tải qua #52.
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<registrations eventId="5" exportedAt="2026-12-10T09:00:00+00:00">
+  <registration>
+    <email>an.nguyen@example.com</email>
+    <fullName>Nguyễn Văn An</fullName>
+    <phone>0901234567</phone>
+    <categoryName>Hội thảo</categoryName>
+    <eventId>5</eventId>
+    <sessionId>12</sessionId>
+    <sessionStartAt>2026-12-20T01:00:00+00:00</sessionStartAt>
+    <status>Attended</status>
+  </registration>
+</registrations>
+```
+Sự kiện của Organiser khác: `403`; không tồn tại: `404`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given file vừa xuất, When kiểm tra bằng `registrations.xsd`, Then hợp lệ
 - [ ] Given sự kiện có lượt ở đủ 5 trạng thái, Then file chứa đủ các lượt đó, sắp theo phiên rồi `registered_at`

@@ -24,6 +24,30 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #48 `GET /me/certificates`
 - #49 `GET /certificates/{id}`
 
+### Mẫu JSON
+#48 `GET /me/certificates` (Participant), mới nhất trước. Response `200`:
+```json
+[
+  { "id": 123, "number": "SEV-2026-000123", "eventId": 5, "eventName": "Workshop AI ứng dụng", "organization": "CLB Công nghệ", "issuedAt": "2026-12-21T02:00:00+00:00" }
+]
+```
+
+#49 `GET /certificates/123` (chủ chứng nhận, Organiser của sự kiện, Admin). Response `200`; FE hiện câu "đã tham gia sự kiện" (BR-36):
+```json
+{
+  "id": 123,
+  "number": "SEV-2026-000123",
+  "participantName": "Nguyễn Văn An",
+  "eventId": 5,
+  "eventName": "Workshop AI ứng dụng",
+  "organization": "CLB Công nghệ",
+  "eventStartAt": "2026-12-20T01:00:00+00:00",
+  "eventEndAt": "2026-12-20T09:00:00+00:00",
+  "issuedAt": "2026-12-21T02:00:00+00:00"
+}
+```
+Lỗi: chứng nhận của người khác → `403`; không tồn tại → `404`. `organization` là đơn vị của Organiser, trống thì dùng họ tên Organiser. Năm trong số chứng nhận là năm cấp theo giờ Việt Nam.
+
 ## Tiêu chí chấp nhận
 - [ ] Given chứng nhận id 123 cấp năm 2026, Then số là `SEV-2026-000123`
 - [ ] Given Participant A mở chứng nhận của B, Then `403`

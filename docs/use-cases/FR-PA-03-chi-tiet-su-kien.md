@@ -26,6 +26,49 @@ Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #17 `GET /events/{id}`
 - #23 `GET /events/{eventId}/sessions`
 
+### Mẫu JSON
+#17 `GET /events/5` (Public với sự kiện công khai). Cũng là response của #18, #19, #21. `confirmedCount` = `Confirmed` + `Attended` (chỗ đã chiếm), `availableSeats` = `max(0, capacity − confirmedCount)`.
+
+Response `200`:
+```json
+{
+  "id": 5,
+  "name": "Workshop AI ứng dụng",
+  "description": "Giới thiệu các ứng dụng AI trong công việc.",
+  "status": "Published",
+  "categoryId": 2,
+  "categoryName": "Workshop",
+  "organiser": {
+    "id": 3,
+    "fullName": "Trần Thị Bình",
+    "organization": "CLB Công nghệ",
+    "email": "binh.tran@example.com",
+    "phone": "0901234567"
+  },
+  "startAt": "2026-12-20T01:00:00+00:00",
+  "endAt": "2026-12-20T09:00:00+00:00",
+  "registrationDeadline": "2026-12-19T01:00:00+00:00",
+  "createdAt": "2026-12-07T03:00:00+00:00",
+  "updatedAt": "2026-12-08T02:00:00+00:00",
+  "sessions": [
+    {
+      "id": 11,
+      "title": "AI cho người mới",
+      "startAt": "2026-12-20T01:00:00+00:00",
+      "endAt": "2026-12-20T03:00:00+00:00",
+      "venueId": 1,
+      "venueName": "Hội trường A",
+      "capacity": 100,
+      "confirmedCount": 98,
+      "waitlistCount": 0,
+      "availableSeats": 2,
+      "speakers": ["Lê Văn Cường"]
+    }
+  ]
+}
+```
+Lỗi: sự kiện `Draft`/`Cancelled` hoặc không tồn tại → `404 NOT_FOUND`; Organiser mở sự kiện chưa công khai của người khác → `403 FORBIDDEN`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given phiên capacity 100, 98 chỗ đã chiếm, Then hiện "Còn 2 chỗ"
 - [ ] Given phiên hết chỗ, Then nút đổi thành "Vào danh sách chờ"

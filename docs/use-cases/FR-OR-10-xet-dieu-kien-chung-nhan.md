@@ -28,6 +28,27 @@
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #46 `GET /events/{eventId}/certificates/eligibility`
 
+### Mẫu JSON
+#46 `GET /events/5/certificates/eligibility?eligible=true&q=an&sort=fullName&page=1&pageSize=10` (Organiser chủ sự kiện, Admin). `eligibleCount`, `issuedCount` tính trên cả sự kiện, không theo bộ lọc. Sự kiện chưa `Completed` thì mọi dòng `eligible = false` và `eligibleCount = 0`.
+
+Response `200`:
+```json
+{
+  "eventId": 5,
+  "eventStatus": "Completed",
+  "eligibleCount": 120,
+  "issuedCount": 0,
+  "items": [
+    { "participantId": 12, "fullName": "Nguyễn Văn An", "email": "an.nguyen@example.com", "attendedSessions": 2, "eligible": true, "certificateId": null, "issuedAt": null }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+Lỗi: sự kiện của Organiser khác → `403`; không tồn tại → `404`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given người có 0 lượt `Attended` trong sự kiện `Completed`, Then chưa đủ điều kiện
 - [ ] Given người có 1 `Attended` + 1 `Waitlisted`, Then chỉ lượt Attended được tính (Waitlisted không tính, BR-34)

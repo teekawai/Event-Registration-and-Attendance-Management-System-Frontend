@@ -8,6 +8,7 @@ Quy ước branch/commit/PR giống team Backend (bản đầy đủ ở `doc/CO
 - Commit và tiêu đề PR theo Conventional Commits, viết **tiếng Anh**: `<loại>(<phạm vi>): <mô tả>`, loại ∈ `feat|fix|docs|refactor|test|chore|ci`; phạm vi theo nghiệp vụ (`auth`, `event`, `registration`…) hoặc `ui`, `layout`, `api`. 1 commit = 1 mục đích.
 - PR theo template, tiêu đề theo format commit, < ~400 dòng (không tính `package-lock.json`), có ảnh màn hình trước/sau. ≥ 1 approve kèm nhận xét cụ thể, merge bằng **Squash and merge**.
 - API theo `doc/api-contract.md` của repo Backend; dùng endpoint mới thì chỉ merge sau khi PR Backend đã merge và deploy.
+- `docs/api-contract.md`, `docs/00-overview.md`, `docs/01-business-rules.md`, `docs/report-spec.md` và `docs/use-cases/` là bản copy từ `doc/` của repo Backend. Không sửa tay; Backend đổi thì copy lại. Request/response mẫu nằm ở mục "Mẫu JSON" của từng use case.
 - Không push thẳng `main`, không force push, không commit `.env`.
 
 ## Kiểm tra local = CI

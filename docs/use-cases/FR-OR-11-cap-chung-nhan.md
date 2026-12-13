@@ -24,6 +24,13 @@ Không có dữ liệu nhập.
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #47 `POST /events/{eventId}/certificates/issue`
 
+### Mẫu JSON
+#47 `POST /events/5/certificates/issue` (Organiser chủ sự kiện, Admin), không có body. Response `200`:
+```json
+{ "issued": 120 }
+```
+Bấm lại: `{ "issued": 0 }`. Sự kiện chưa `Completed` → `422 INVALID_STATE`.
+
 ## Tiêu chí chấp nhận
 - [ ] Given 120 người đủ điều kiện, When bấm cấp, Then `issued = 120`; bấm lại, Then `issued = 0`
 - [ ] Given 2 request cấp gửi cùng lúc, Then mỗi người vẫn chỉ có 1 chứng nhận (unique DB)

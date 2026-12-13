@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](./api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1, 2 và 3 đã có bản mock cho 23 use case.** Còn bước tích hợp API và nghiệm thu các luồng liên giai đoạn. Các giai đoạn 4–6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](../api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
 

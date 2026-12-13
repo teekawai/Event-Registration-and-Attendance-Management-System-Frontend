@@ -1,0 +1,222 @@
+import { redirect } from "react-router";
+import { ManagementError, type Page, type Problem } from "../management/contracts";
+import { apiUrl } from "./config.server";
+import { requestState, setTokens, type RequestState, type Tokens } from "./tokens.server";
+
+// Paged response of the API (api-contract.md mục 1.5).
+export type ApiPage<T> = {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+};
+
+export type Query = URLSearchParams | Record<string, string | number | boolean | null | undefined>;
+
+export type RequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "DELETE";
+  query?: Query;
+  json?: unknown;
+  form?: FormData;
+  signal?: AbortSignal;
+  // Public endpoints (#1–#3a) are called without the access token.
+  anonymous?: boolean;
+  // When the session can no longer be refreshed: redirect to /login (FR-CM-02, default) or throw a 401 error.
+  onExpired?: "redirect" | "error";
+};
+
+export type ApiFile = { body: Uint8Array; type: string; name: string };
+
+// Refresh slightly before the access token expires (BR-03: 15 minutes).
+const refreshMargin = 30_000;
+export const sessionExpiredMessage = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
+export const networkMessage =
+  "Chưa kết nối được máy chủ nên thao tác chưa được xác nhận. Vui lòng tải lại và thử lại.";
+
+const fallbackMessages: Record<number, string> = {
+  400: "Dữ liệu không hợp lệ.",
+  401: sessionExpiredMessage,
+  403: "Bạn không có quyền thực hiện thao tác này.",
+  404: "Không tìm thấy dữ liệu yêu cầu.",
+  409: "Dữ liệu bị trùng hoặc đang được sử dụng.",
+  422: "Thao tác không hợp lệ với trạng thái hiện tại.",
+};
+
+export function toPage<T, U = T>(
+  result: ApiPage<T>,
+  map: (item: T) => U = (item) => item as unknown as U,
+): Page<U> {
+  return {
+    items: result.items.map(map),
+    total: result.totalCount,
+    page: result.page,
+    pageSize: result.pageSize,
+  };
+}
+
+export function buildUrl(path: string, query?: Query) {
+  const url = new URL(apiUrl() + (path.startsWith("/") ? path : "/" + path));
+  const entries =
+    query instanceof URLSearchParams ? Array.from(query) : Object.entries(query ?? {});
+  for (const [key, value] of entries) {
+    if (value !== undefined && value !== null && value !== "")
+      url.searchParams.append(key, String(value));
+  }
+  return url;
+}
+
+// Maps an API error body to ManagementError; field messages keep the first entry of each field.
+export function problemError(status: number, problem: Problem | null): ManagementError {
+  const fields: Record<string, string> = {};
+  for (const [field, messages] of Object.entries(problem?.errors ?? {})) {
+    if (Array.isArray(messages) && messages[0]) fields[field] = messages[0];
+  }
+  const message =
+    problem?.title ||
+    problem?.detail ||
+    fallbackMessages[status] ||
+    "Máy chủ chưa xử lý được yêu cầu.";
+  return new ManagementError(
+    status,
+    message,
+    fields,
+    problem?.code ?? undefined,
+    problem ?? undefined,
+  );
+}
+
+async function readProblem(response: Response): Promise<Problem | null> {
+  if (!/json/i.test(response.headers.get("Content-Type") ?? "")) return null;
+  try {
+    const body: unknown = await response.json();
+    return typeof body === "object" && body !== null ? (body as Problem) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function send(url: URL, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ManagementError(503, networkMessage, {}, "NETWORK_ERROR");
+  }
+}
+
+const expiresSoon = (at: string) => Date.parse(at) - refreshMargin <= Date.now();
+
+// POST /auth/refresh (#3a). Shared by concurrent loaders of the same request; no rotation (BR-03).
+export function refreshTokens(state: RequestState): Promise<Tokens | null> {
+  const current = state.tokens;
+  if (!current) return Promise.resolve(null);
+  state.refreshing ??= (async () => {
+    if (expiresSoon(current.refreshTokenExpiresAt)) {
+      setTokens(state, null, true);
+      return null;
+    }
+    const response = await send(buildUrl("/auth/refresh"), {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: current.refreshToken }),
+    });
+    if (response.status === 400 || response.status === 401) {
+      setTokens(state, null, true);
+      return null;
+    }
+    if (!response.ok) throw problemError(response.status, await readProblem(response));
+    const body = (await response.json()) as { accessToken: string; accessTokenExpiresAt: string };
+    const tokens = {
+      ...current,
+      accessToken: body.accessToken,
+      accessTokenExpiresAt: body.accessTokenExpiresAt,
+    };
+    setTokens(state, tokens);
+    return tokens;
+  })().finally(() => {
+    state.refreshing = undefined;
+  });
+  return state.refreshing;
+}
+
+async function authorize(state: RequestState | undefined, anonymous: boolean) {
+  if (anonymous || !state?.tokens) return null;
+  if (expiresSoon(state.tokens.accessTokenExpiresAt))
+    return (await refreshTokens(state))?.accessToken ?? null;
+  return state.tokens.accessToken;
+}
+
+// FR-CM-02: once refreshing fails every call signs the user out and asks to sign in again.
+function expired(state: RequestState, options: RequestOptions): never {
+  if (options.onExpired === "error")
+    throw new ManagementError(401, sessionExpiredMessage, {}, "UNAUTHORIZED");
+  const search = new URLSearchParams({ returnTo: state.returnTo, expired: "1" });
+  throw redirect("/login?" + search, { headers: { "Cache-Control": "no-store" } });
+}
+
+async function request(path: string, options: RequestOptions = {}): Promise<Response> {
+  const state = requestState();
+  const url = buildUrl(path, options.query);
+  const attempt = async (token: string | null) => {
+    const headers = new Headers({ Accept: "application/json, application/problem+json, */*" });
+    let body: BodyInit | undefined;
+    if (options.form) body = options.form;
+    else if (options.json !== undefined) {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(options.json);
+    }
+    if (token) headers.set("Authorization", "Bearer " + token);
+    return send(url, {
+      method: options.method ?? (body ? "POST" : "GET"),
+      headers,
+      body,
+      signal: options.signal,
+    });
+  };
+
+  const signedIn = Boolean(state?.tokens) && !options.anonymous;
+  const token = await authorize(state, Boolean(options.anonymous));
+  if (signedIn && !token && state) expired(state, options);
+  let response = await attempt(token);
+  // The token may expire between the check and the call: refresh once and retry.
+  if (response.status === 401 && token && state) {
+    const refreshed =
+      state.tokens?.accessToken !== token ? state.tokens : await refreshTokens(state);
+    if (refreshed) response = await attempt(refreshed.accessToken);
+  }
+  if (response.status === 401 && token && state) {
+    setTokens(state, null, true);
+    expired(state, options);
+  }
+  if (!response.ok) throw problemError(response.status, await readProblem(response));
+  return response;
+}
+
+// JSON call; returns undefined for empty responses (204).
+export async function api<T>(path: string, options?: RequestOptions): Promise<T> {
+  const response = await request(path, options);
+  const text = response.status === 204 ? "" : await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+// File download: keeps the bytes, content type and file name chosen by the API.
+export async function apiFile(path: string, options?: RequestOptions): Promise<ApiFile> {
+  const response = await request(path, options);
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plain = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  let name = plain ?? "download";
+  if (encoded) {
+    try {
+      name = decodeURIComponent(encoded);
+    } catch {
+      // keep the plain file name
+    }
+  }
+  return {
+    body: new Uint8Array(await response.arrayBuffer()),
+    type: response.headers.get("Content-Type") ?? "application/octet-stream",
+    name: name.replace(/[\\/\r\n"]/g, "_"),
+  };
+}

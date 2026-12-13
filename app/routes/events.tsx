@@ -1,4 +1,4 @@
-import { currentSession } from "../auth/mock-auth.server";
+import { currentSession } from "../auth/session.server";
 import PublicEventsMain from "../components/public-events/PublicEventsMain";
 import RouteError from "../components/sharedcomponents/RouteError";
 import { loadManagement, noStore } from "../management/route.server";

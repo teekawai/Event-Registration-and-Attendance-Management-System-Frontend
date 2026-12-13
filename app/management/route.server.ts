@@ -1,5 +1,5 @@
 import { data, redirect } from "react-router";
-import { requireRole } from "../auth/mock-auth.server";
+import { requireRole } from "../auth/session.server";
 import { ManagementError, type Status } from "./contracts";
 import { managementGateway } from "./gateway.server";
 

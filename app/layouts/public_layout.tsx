@@ -1,15 +1,17 @@
 import { Form, Link, NavLink, Outlet, useLocation, useNavigation } from "react-router";
-import { roleHome } from "../auth/auth";
-import { currentSession } from "../auth/mock-auth.server";
+import { homeFor } from "../auth/auth";
+import { currentSession, rolesOf } from "../auth/session.server";
 import type { Route } from "./+types/public_layout";
 import "../assets/management.css";
 import "../assets/public.css";
 import "../assets/outcomes.css";
 
-// Guests may browse; the header adapts to the signed-in role.
+// Guests may browse; the header lists the entries of every role of the account (FR-CM-05).
 export async function loader({ request }: Route.LoaderArgs) {
   const { user } = await currentSession(request);
-  return { user: user && { fullName: user.fullName, role: user.role, home: roleHome[user.role] } };
+  if (!user) return { user: null };
+  const roles = rolesOf(user);
+  return { user: { fullName: user.fullName, roles, home: homeFor(roles) } };
 }
 
 export function headers() {
@@ -20,7 +22,9 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
   const { user } = loaderData;
   const location = useLocation();
   const busy = useNavigation().state === "loading";
-  const participant = user?.role === "Participant";
+  const roles = user?.roles ?? [];
+  const participant = roles.includes("Participant");
+  const management = roles.includes("Admin") || roles.includes("Organiser");
   const returnTo = encodeURIComponent(location.pathname + location.search);
   return (
     <div className="pb-shell">
@@ -37,6 +41,8 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
             <NavLink to="/events">Sự kiện</NavLink>
             {participant && <NavLink to="/me/registrations">Đăng ký của tôi</NavLink>}
             {participant && <NavLink to="/me/certificates">Chứng nhận của tôi</NavLink>}
+            {roles.includes("Staff") && <NavLink to="/staff/sessions">Phiên điểm danh</NavLink>}
+            {roles.includes("Speaker") && <NavLink to="/speaker/sessions">Phiên của tôi</NavLink>}
           </nav>
           <div className="pb-account">
             {!user ? (
@@ -45,14 +51,14 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
               </Link>
             ) : (
               <>
-                {participant ? (
+                {management ? (
+                  <Link className="pb-login" to={user.home}>
+                    Về trang quản trị
+                  </Link>
+                ) : (
                   <span className="pb-user" title={user.fullName}>
                     {user.fullName}
                   </span>
-                ) : (
-                  <Link className="pb-login" to={user.home}>
-                    Về trang {user.role}
-                  </Link>
                 )}
                 <Form method="post" action="/logout">
                   <button type="submit" className="pb-logout">

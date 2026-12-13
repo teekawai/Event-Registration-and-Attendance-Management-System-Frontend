@@ -10,7 +10,11 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { sessionMiddleware } from "./auth/session.server";
 import "./app.css";
+
+// Shares the API tokens of the request with every loader/action and saves refreshed tokens (BR-03).
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => sessionMiddleware(request, next)];
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },

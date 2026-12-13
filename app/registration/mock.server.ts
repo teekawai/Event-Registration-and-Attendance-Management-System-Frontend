@@ -1,4 +1,5 @@
 import { mockAccounts } from "../auth/mock-auth.server";
+import { feedbackRecords } from "../outcomes/feedback-store.server";
 import { ManagementError, type Actor, type User } from "../management/contracts";
 import {
   categories,
@@ -96,13 +97,15 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
     return actorId;
   }
 
-  // Organiser own or Admin. Staff (event_staff) and Speaker (session_speakers) are added in Phase 4.
-  function managedSession(sessionId: number) {
+  function managedSession(sessionId: number, attendanceRead = false) {
     const session = sessions.find((item) => item.id === sessionId);
     if (!session) fail(404, "Phiên không tồn tại.");
     const event = eventOf(session);
     const owner = actor?.role === "Organiser" && event.organiserId === actorId;
-    if (actor?.role !== "Admin" && !owner)
+    const assigned = attendanceRead && actorId !== undefined &&
+      ((actor?.role === "Staff" && event.staff.includes(actorId)) ||
+        (actor?.role === "Speaker" && session.speakerIds.includes(actorId)));
+    if (actor?.role !== "Admin" && !owner && !assigned)
       fail(403, "Bạn không có quyền xem lượt đăng ký của phiên này.");
     return session;
   }
@@ -303,7 +306,8 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
             venueName: venueName(session),
             canCancel: canCancel(registration, session),
             // Temporary until the feedback store exists (FR-PA-07): one feedback per Attended place.
-            canFeedback: registration.status === "Attended" && event.status !== "Cancelled",
+            canFeedback: registration.status === "Attended" && event.status !== "Cancelled" &&
+              !feedbackRecords.has(registration.id),
           },
         ];
       });
@@ -360,13 +364,15 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
     },
 
     async sessionRegistrations(sessionId, query) {
-      const session = managedSession(sessionId);
+      const session = managedSession(sessionId, true);
       const q = normalize(query.get("q") ?? "");
       const status = query.get("status");
       const users = people();
       const items = registrations
         .filter(
-          (item) => item.sessionId === session.id && (!isStatus(status) || item.status === status),
+          (item) => item.sessionId === session.id &&
+            (actor?.role !== "Staff" || item.status === "Confirmed" || item.status === "Attended" || item.status === "Absent") &&
+            (!isStatus(status) || item.status === status),
         )
         .map((item) => sessionRegistrationDto(item, users))
         .filter(

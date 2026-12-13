@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { displayDate, localDateTime, statuses, type Session, type Status, type User } from "../../management/contracts";
 import EventFields from "./EventFields";
 import RegistrationsTab from "./RegistrationsTab";
+import { EligibilityTab, FeedbackTab, OutcomeError } from "../outcomes/OutcomeTabs";
 import { AccountFields, ActionDialog, Field, PageHeading, SelectField, StatusBadge, Table, TextArea } from "../sharedcomponents/ManagementUI";
 import type { Route } from "../../routes/+types/management-event-detail";
 
@@ -19,7 +20,7 @@ const statusActions: Partial<Record<Status, string>> = {
 };
 
 export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
-  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations } = loaderData;
+  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations, feedback: feedbackRegion, feedbackSessionId, eligibility } = loaderData;
   const { event, sessions, staff, history, transitions } = detail;
   const [dialog, setDialog] = useState<Dialog>();
   const [message, setMessage] = useState("");
@@ -29,7 +30,7 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
   const back = base + (filters ? "?" + new URLSearchParams(filters) : "");
   const editable = event.status === "Draft" || event.status === "Published";
   const feedback = { close: () => setDialog(undefined), onSuccess: (text?: string) => setMessage(text ?? "") };
-  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["registrations", "Đăng ký"], ["history", "Lịch sử trạng thái"]];
+  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["registrations", "Đăng ký"], ["feedback", "Đánh giá"], ["certificates", "Chứng nhận"], ["history", "Lịch sử trạng thái"]];
   return <>
     <p className="mg-breadcrumb"><Link className="mg-link" to={back}>← Về danh sách sự kiện</Link></p>
     <PageHeading title={event.name} action={editable && <button className="mg-btn mg-primary" type="button" onClick={() => setDialog({ kind: "saveEvent" })}>Chỉnh sửa</button>} />
@@ -51,6 +52,9 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
     <nav className="mg-tabs" aria-label="Chi tiết sự kiện">
       {tabs.map(([key, label]) => {
         const next = new URLSearchParams(search);
+        if (key !== tab && (key === "feedback" || key === "certificates" || tab === "feedback" || tab === "certificates")) {
+          for (const param of ["q", "eligible", "rating", "sort", "page", "pageSize", "session", "view", "reg"]) next.delete(param);
+        }
         next.set("tab", key);
         return <Link key={key} to={"?" + next} aria-current={tab === key ? "page" : undefined}>{label}</Link>;
       })}
@@ -87,6 +91,10 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
         </td></tr>) : null}
       </Table>
     </> : tab === "registrations" ? <RegistrationsTab sessions={sessions} data={registrations} />
+    : tab === "feedback" ? feedbackRegion?.value ? <FeedbackTab result={feedbackRegion.value} sessions={sessions} sessionId={feedbackSessionId} />
+      : feedbackRegion?.error ? <OutcomeError message={feedbackRegion.error} /> : <p className="mg-card">Sự kiện chưa có phiên.</p>
+    : tab === "certificates" ? eligibility?.value ? <EligibilityTab key={event.id} result={eligibility.value} />
+      : <OutcomeError message={eligibility?.error ?? undefined} />
     : tab === "history" ? <Table headers={["Thời gian", "Trạng thái trước", "Trạng thái sau", "Người thực hiện", "Lý do"]}>
       {history.map((change, index) => <tr key={index}><td>{displayDate(change.at)}</td><td>{change.from ? <StatusBadge status={change.from} /> : "—"}</td>
         <td><StatusBadge status={change.to} /></td><td>{change.by}</td><td>{change.note || "—"}</td></tr>)}

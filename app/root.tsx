@@ -36,7 +36,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        <ScrollRestoration />
+        <ScrollRestoration getKey={(location) =>
+          /^\/(staff|speaker)\/sessions\/?$/.test(location.pathname) ? location.pathname : location.key
+        } />
         <Scripts />
       </body>
     </html>

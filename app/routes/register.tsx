@@ -45,6 +45,8 @@ export async function action({ request }: Route.ActionArgs) {
     );
   } catch (error) {
     if (error instanceof Response) throw error;
+    // Configuration or unexpected errors: log the reason only, never the form or tokens.
+    console.error("Sign-up failed:", error instanceof Error ? error.message : error);
     return data<RegisterResult>({ message: "Chưa thể đăng ký. Vui lòng thử lại." }, { status: 503 });
   }
 }

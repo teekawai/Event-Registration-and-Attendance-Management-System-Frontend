@@ -19,7 +19,9 @@ export type RequestOptions = {
   query?: Query;
   json?: unknown;
   form?: FormData;
+  // Caller abort (for example the browser request); a timeout is always added.
   signal?: AbortSignal;
+  timeoutMs?: number;
   // Public endpoints (#1–#3a) are called without the access token.
   anonymous?: boolean;
   // When the session can no longer be refreshed: redirect to /login (FR-CM-02, default) or throw a 401 error.
@@ -30,6 +32,8 @@ export type ApiFile = { body: Uint8Array; type: string; name: string };
 
 // Refresh slightly before the access token expires (BR-03: 15 minutes).
 const refreshMargin = 30_000;
+// A backend that does not answer counts as a network failure, not as a hanging page.
+export const defaultTimeoutMs = 10_000;
 export const sessionExpiredMessage = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
 export const networkMessage =
   "Chưa kết nối được máy chủ nên thao tác chưa được xác nhận. Vui lòng tải lại và thử lại.";
@@ -96,11 +100,19 @@ async function readProblem(response: Response): Promise<Problem | null> {
   }
 }
 
-async function send(url: URL, init: RequestInit): Promise<Response> {
+async function send(
+  url: URL,
+  init: RequestInit,
+  caller?: AbortSignal,
+  timeoutMs = defaultTimeoutMs,
+): Promise<Response> {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = caller ? AbortSignal.any([caller, timeout]) : timeout;
   try {
-    return await fetch(url, init);
+    return await fetch(url, { ...init, signal });
   } catch (error) {
-    if (init.signal?.aborted) throw error;
+    // Only the caller's own abort propagates; refused connections and timeouts read as network errors.
+    if (caller?.aborted) throw error;
     throw new ManagementError(503, networkMessage, {}, "NETWORK_ERROR");
   }
 }
@@ -167,12 +179,8 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
       body = JSON.stringify(options.json);
     }
     if (token) headers.set("Authorization", "Bearer " + token);
-    return send(url, {
-      method: options.method ?? (body ? "POST" : "GET"),
-      headers,
-      body,
-      signal: options.signal,
-    });
+    const method = options.method ?? (body ? "POST" : "GET");
+    return send(url, { method, headers, body }, options.signal, options.timeoutMs);
   };
 
   const signedIn = Boolean(state?.tokens) && !options.anonymous;

@@ -1,7 +1,16 @@
+import { createCookie } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newRequestState, runWithRequestState, type Tokens } from "../api/tokens.server";
 import { homeFor, primaryRole } from "./auth";
-import { currentSession, nextPath, requireRole } from "./session.server";
+import {
+  currentSession,
+  nextPath,
+  requireRole,
+  sessionMiddleware,
+  sessionUnverifiedMessage,
+  signIn,
+  signUp,
+} from "./session.server";
 
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 const tokens: Tokens = {
@@ -89,6 +98,170 @@ describe("requireRole with several roles (FR-CM-05)", () => {
   it("treats a session that cannot be refreshed as expired, not as an error", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     const session = await run(() => currentSession(new Request(area)));
-    expect(session).toEqual({ user: null, expired: true });
+    expect(session).toEqual({ user: null, expired: true, unverified: false });
+  });
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": status < 400 ? "application/json" : "application/problem+json" },
+  });
+const sessionCookie = createCookie("sevent_session");
+const cookieHeader = async (value: unknown) => (await sessionCookie.serialize(value)).split(";")[0];
+const readCookie = (response: Response) => sessionCookie.parse(response.headers.get("Set-Cookie"));
+const page = (cookie?: string, path = "/events") =>
+  new Request("http://fe" + path, cookie ? { headers: { Cookie: cookie } } : undefined);
+
+describe("sessionMiddleware", () => {
+  it("leaves guests without a cookie untouched", async () => {
+    const response = await sessionMiddleware(page(), async () => new Response("ok"));
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("saves a refreshed access token in the cookie", async () => {
+    const stale = { ...tokens, accessToken: "stale", accessTokenExpiresAt: later(-1) };
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/auth/refresh")
+        ? json({ accessToken: "fresh", accessTokenExpiresAt: later(15) })
+        : me(["Participant"]),
+    );
+    const response = await sessionMiddleware(page(await cookieHeader(stale)), async () => {
+      expect((await currentSession(page())).user?.email).toBe("an@example.com");
+      return new Response("ok");
+    });
+    expect(await readCookie(response)).toMatchObject({
+      accessToken: "fresh",
+      refreshToken: "refresh",
+    });
+    // The cookie outlives the refresh token so an expired session is still recognised (FR-CM-02).
+    const expires = /Expires=([^;]+)/.exec(response.headers.get("Set-Cookie") ?? "")?.[1];
+    expect(Date.parse(expires!)).toBeGreaterThan(Date.parse(tokens.refreshTokenExpiresAt));
+  });
+
+  it("reports an expired refresh token and clears the cookie", async () => {
+    const old = { ...tokens, refreshTokenExpiresAt: later(-1) };
+    const response = await sessionMiddleware(page(await cookieHeader(old)), async () => {
+      expect(await currentSession(page())).toEqual({
+        user: null,
+        expired: true,
+        unverified: false,
+      });
+      return new Response("ok");
+    });
+    expect(response.headers.get("Set-Cookie")).toMatch(/^sevent_session=; Max-Age=0/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("clears a cookie it cannot read", async () => {
+    const response = await sessionMiddleware(
+      page("sevent_session=garbage"),
+      async () => new Response("ok"),
+    );
+    expect(response.headers.get("Set-Cookie")).toMatch(/^sevent_session=; Max-Age=0/);
+  });
+
+  it("keeps the cookie and reports an unverified session when the API is unreachable", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    const response = await sessionMiddleware(page(await cookieHeader(tokens)), async () => {
+      expect(await currentSession(page())).toEqual({
+        user: null,
+        expired: false,
+        unverified: true,
+      });
+      const area = new URL("http://fe/staff/sessions");
+      const thrown = await requireRole(new Request(area), area, "Staff").catch(
+        (caught: unknown) => caught,
+      );
+      expect(thrown).toMatchObject({
+        data: { message: sessionUnverifiedMessage },
+        init: { status: 503 },
+      });
+      return new Response("ok");
+    });
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("stores the tokens issued at sign-in and follows returnTo", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        ...tokens,
+        user: { id: 7, email: "an@example.com", fullName: "An", roles: ["Participant"] },
+      }),
+    );
+    const login = page(undefined, "/login?returnTo=%2Fme%2Fregistrations");
+    const response = await sessionMiddleware(login, async () => {
+      const result = await signIn(login, "an@example.com", "An2026xx");
+      return result instanceof Response ? result : new Response(null, { status: 500 });
+    });
+    expect(response.headers.get("Location")).toBe("/me/registrations");
+    expect(await readCookie(response)).toMatchObject({
+      accessToken: "access",
+      refreshToken: "refresh",
+    });
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Authorization")).toBeNull();
+  });
+});
+
+describe("sign-in and sign-up failures", () => {
+  const inSession = <T>(work: () => Promise<T>) => runWithRequestState(newRequestState(null), work);
+  const input = {
+    fullName: "Phạm Lan",
+    email: "lan@example.com",
+    password: "Lan2026xx",
+    phone: "",
+    activationCode: "",
+  };
+
+  it("shows the API message for wrong credentials (BR-02)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          status: 401,
+          code: "INVALID_CREDENTIALS",
+          title: "Email hoặc mật khẩu không đúng.",
+          errors: null,
+        },
+        401,
+      ),
+    );
+    expect(await inSession(() => signIn(page(), "lan@example.com", "sai12345"))).toEqual({
+      status: 401,
+      message: "Email hoặc mật khẩu không đúng.",
+    });
+  });
+
+  it("puts a taken email on the email field (FR-PA-01 3a)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ status: 409, code: "CONFLICT", title: "Email đã được sử dụng." }, 409),
+    );
+    expect(await inSession(() => signUp(page(), input))).toEqual({
+      status: 409,
+      errors: { email: "Email đã được sử dụng." },
+    });
+  });
+
+  it("asks for the activation code of a prepared account (FR-PA-01 3b)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          status: 400,
+          code: "VALIDATION_FAILED",
+          title: "Dữ liệu không hợp lệ.",
+          errors: { activationCode: ["Cần nhập đúng mã kích hoạt 8 ký tự."] },
+        },
+        400,
+      ),
+    );
+    expect(await inSession(() => signUp(page(), { ...input, activationCode: "ZZZZZZZZ" }))).toEqual(
+      {
+        status: 400,
+        errors: { activationCode: "Cần nhập đúng mã kích hoạt 8 ký tự." },
+      },
+    );
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+      activationCode: "ZZZZZZZZ",
+      phone: null,
+    });
   });
 });

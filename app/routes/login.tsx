@@ -31,6 +31,8 @@ export async function action({ request }: Route.ActionArgs) {
     );
   } catch (error) {
     if (error instanceof Response) throw error;
+    // Configuration or unexpected errors: log the reason only, never the form or tokens.
+    console.error("Sign-in failed:", error instanceof Error ? error.message : error);
     return data<LoginResult>({ message: "Chưa thể đăng nhập. Vui lòng thử lại." }, { status: 503 });
   }
 }

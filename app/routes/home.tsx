@@ -3,6 +3,7 @@ import { homeFor } from "../auth/auth";
 import { currentSession, rolesOf } from "../auth/session.server";
 import type { Route } from "./+types/home";
 
+// An unverified session (API unreachable) is treated as a guest; the cookie is kept.
 export async function loader({ request }: Route.LoaderArgs) {
   const { user } = await currentSession(request);
   return redirect(user ? homeFor(rolesOf(user)) : "/login", {

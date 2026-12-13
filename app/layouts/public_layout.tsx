@@ -1,17 +1,23 @@
 import { Form, Link, NavLink, Outlet, useLocation, useNavigation } from "react-router";
 import { homeFor } from "../auth/auth";
-import { currentSession, rolesOf } from "../auth/session.server";
+import { currentSession, rolesOf, sessionUnverifiedMessage } from "../auth/session.server";
 import type { Route } from "./+types/public_layout";
 import "../assets/management.css";
 import "../assets/public.css";
 import "../assets/outcomes.css";
 
 // Guests may browse; the header lists the entries of every role of the account (FR-CM-05).
+// A session that expired (FR-CM-02) or could not be verified shows a notice and the guest header.
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user } = await currentSession(request);
-  if (!user) return { user: null };
+  const { user, expired, unverified } = await currentSession(request);
+  const notice = unverified
+    ? sessionUnverifiedMessage
+    : expired
+      ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+      : null;
+  if (!user) return { user: null, notice };
   const roles = rolesOf(user);
-  return { user: { fullName: user.fullName, roles, home: homeFor(roles) } };
+  return { user: { fullName: user.fullName, roles, home: homeFor(roles) }, notice };
 }
 
 export function headers() {
@@ -19,7 +25,7 @@ export function headers() {
 }
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
-  const { user } = loaderData;
+  const { user, notice } = loaderData;
   const location = useLocation();
   const busy = useNavigation().state === "loading";
   const roles = user?.roles ?? [];
@@ -71,6 +77,11 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
       <main id="pb-main" tabIndex={-1} className="mg-main pb-main" aria-busy={busy}>
+        {notice && (
+          <p className="mg-error" role="status">
+            {notice}
+          </p>
+        )}
         <Outlet />
       </main>
     </div>

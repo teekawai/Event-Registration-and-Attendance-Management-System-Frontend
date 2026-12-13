@@ -1,6 +1,6 @@
-import { createCookie, redirect } from "react-router";
+import { createCookie, data, redirect } from "react-router";
 import { api } from "../api/client.server";
-import { dataMode } from "../api/config.server";
+import { apiUrl, dataMode } from "../api/config.server";
 import {
   isTokens,
   newRequestState,
@@ -27,10 +27,20 @@ export type SignUpInput = {
   activationCode: string;
 };
 
+// `unverified`: the API could not be reached, so the session is neither confirmed nor dropped.
+export type SessionState = { user: Actor | null; expired: boolean; unverified: boolean };
+
+export const sessionUnverifiedMessage =
+  "Chưa kết nối được máy chủ nên chưa xác nhận được phiên đăng nhập. Vui lòng thử lại sau.";
+
 type AuthUser = { id: number; email: string; fullName: string; roles: string[] };
 type AuthResponse = Tokens & { user: AuthUser };
 
 const noStore = { "Cache-Control": "no-store" };
+// The cookie outlives the refresh token (7 days, BR-03) so an expired session can still be
+// recognised and reported as expired (FR-CM-02) instead of looking like a guest.
+const cookieGraceMs = 7 * 24 * 3_600_000;
+const unverified = Symbol("unverified");
 
 const cookie = createCookie("sevent_session", {
   httpOnly: true,
@@ -82,7 +92,9 @@ export function nextPath(request: Request, roles: readonly Role[]) {
 async function writeCookie(response: Response, state: RequestState) {
   const tokens = state.tokens;
   const value = tokens
-    ? await cookie.serialize(tokens, { expires: new Date(tokens.refreshTokenExpiresAt) })
+    ? await cookie.serialize(tokens, {
+        expires: new Date(Date.parse(tokens.refreshTokenExpiresAt) + cookieGraceMs),
+      })
     : await cookie.serialize("", { maxAge: 0 });
   try {
     response.headers.append("Set-Cookie", value);
@@ -99,6 +111,7 @@ async function writeCookie(response: Response, state: RequestState) {
 // then rewrites the cookie when they changed.
 export async function sessionMiddleware(request: Request, next: () => Promise<Response>) {
   if (dataMode() !== "api") return next();
+  apiUrl(); // fail loudly on a missing or invalid SEVENT_API_URL
   const stored: unknown = await cookie.parse(request.headers.get("Cookie"));
   const present = /(?:^|;\s*)sevent_session=/.test(request.headers.get("Cookie") ?? "");
   const returnTo = pagePath(request);
@@ -113,22 +126,28 @@ export async function sessionMiddleware(request: Request, next: () => Promise<Re
   return state.changed ? writeCookie(response, state) : response;
 }
 
-export async function currentSession(
-  request: Request,
-): Promise<{ user: Actor | null; expired: boolean }> {
+export async function currentSession(request: Request): Promise<SessionState> {
   if (dataMode() !== "api") {
     const { user, expired } = await mock.currentSession(request);
-    return { user: user && withRoles(user), expired };
+    return { user: user && withRoles(user), expired, unverified: false };
   }
   const state = apiState();
-  if (!state.tokens) return { user: null, expired: state.expired };
+  if (!state.tokens) return { user: null, expired: state.expired, unverified: false };
   // Guests may browse public pages, so an expired session reads as "signed out" here instead of redirecting.
+  // An unreachable API keeps the cookie and reports the session as unverified (guide mục 2).
   state.me ??= api<AuthUser>("/auth/me", { onExpired: "error" }).then(actorFrom, (error) => {
     if (error instanceof ManagementError && error.status === 401) return null;
+    if (
+      error instanceof ManagementError &&
+      (error.code === "NETWORK_ERROR" || error.status >= 500)
+    ) {
+      return unverified;
+    }
     throw error;
   });
-  const user = (await state.me) as Actor | null;
-  return { user, expired: !user && state.expired };
+  const me = (await state.me) as Actor | null | typeof unverified;
+  if (me === unverified) return { user: null, expired: false, unverified: true };
+  return { user: me, expired: !me && state.expired, unverified: false };
 }
 
 export async function requireRole(
@@ -138,7 +157,8 @@ export async function requireRole(
 ): Promise<Actor & { roles: Role[] }> {
   if (dataMode() !== "api")
     return { ...withRoles(await mock.requireRole(request, url, role)), role };
-  const { user, expired } = await currentSession(request);
+  const { user, expired, unverified: offline } = await currentSession(request);
+  if (offline) throw data({ message: sessionUnverifiedMessage }, { status: 503, headers: noStore });
   if (!user) {
     const search = new URLSearchParams({ returnTo: url.pathname + url.search });
     if (expired) search.set("expired", "1");

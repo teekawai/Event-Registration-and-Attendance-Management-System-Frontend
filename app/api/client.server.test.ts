@@ -13,6 +13,13 @@ const tokens = (accessMinutes: number, refreshMinutes = 60 * 24): Tokens => ({
 const json = (body: unknown, status = 200, type = "application/json") =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": type } });
 
+// A backend that never answers; like fetch, it rejects as soon as the signal is (or was) aborted.
+const hang: typeof fetch = (_input, init) =>
+  new Promise((_resolve, reject) => {
+    const signal = init?.signal;
+    if (signal?.aborted) reject(signal.reason);
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   process.env.SEVENT_API_URL = "http://api.test/api";
@@ -81,6 +88,30 @@ describe("api", () => {
       code: "NETWORK_ERROR",
       message: networkMessage,
     });
+  });
+
+  it("does not send the access token to anonymous endpoints", async () => {
+    fetchMock.mockResolvedValueOnce(json({ accessToken: "a" }));
+    await runWithRequestState(newRequestState(tokens(15)), () =>
+      api("/auth/login", { method: "POST", json: {}, anonymous: true }),
+    );
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Authorization")).toBeNull();
+  });
+
+  it("treats a backend that does not answer in time as a network error", async () => {
+    fetchMock.mockImplementationOnce(hang);
+    await expect(api("/events", { timeoutMs: 20 })).rejects.toMatchObject({
+      status: 503,
+      code: "NETWORK_ERROR",
+    });
+  });
+
+  it("lets the caller's own abort through", async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementationOnce(hang);
+    const pending = api("/events", { signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.not.toBeInstanceOf(ManagementError);
   });
 
   it("builds the URL under the /api prefix and returns undefined for 204", async () => {

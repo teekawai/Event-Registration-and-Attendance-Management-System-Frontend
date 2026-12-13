@@ -1,0 +1,189 @@
+.at-session-list {
+  display: grid;
+  gap: 14px;
+}
+.at-session-link {
+  display: grid;
+  gap: 8px;
+}
+.at-session-link:hover {
+  border-color: #6557c9;
+}
+.at-session-link > p {
+  color: var(--mg-muted);
+}
+.at-session-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.at-session-title span {
+  color: #312bc2;
+  background: #f2f0ff;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.at-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 8px;
+}
+.at-totals.at-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 540px;
+}
+.at-stat {
+  border: 1px solid var(--mg-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+}
+.at-stat dt {
+  color: var(--mg-muted);
+  font-size: 13px;
+}
+.at-stat dd {
+  font-size: 23px;
+  font-weight: 750;
+}
+.at-Attended {
+  color: #176344;
+}
+.at-Absent {
+  color: #b42318;
+}
+.at-Confirmed {
+  color: #925400;
+}
+.at-Waitlisted {
+  color: #5740a0;
+}
+.at-Cancelled {
+  color: #5b606d;
+}
+.at-status {
+  font-size: 14px;
+  font-weight: 700;
+}
+.at-check-in,
+.at-people-heading {
+  margin-top: 18px;
+}
+.at-check-in h2 {
+  margin-bottom: 10px;
+}
+.at-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.at-entry label {
+  flex: 1;
+}
+.at-entry button {
+  margin-top: 26px;
+}
+.at-check-in > .mg-hint,
+.at-reason {
+  margin-top: 8px;
+}
+.at-people-heading {
+  align-items: center;
+}
+.at-people-heading .mg-hint {
+  margin-top: 4px;
+}
+.at-people button {
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  .at-session-link {
+    padding: 14px;
+  }
+  .at-detail .mg-heading {
+    margin-bottom: 12px;
+  }
+  .at-detail .mg-heading p {
+    margin-top: 4px;
+  }
+  .at-detail .at-totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .at-stat {
+    padding: 6px 8px;
+  }
+  .at-stat dd {
+    font-size: 19px;
+  }
+  .at-check-in {
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .at-people {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .at-people table,
+  .at-people tbody,
+  .at-people tr {
+    display: block;
+    min-width: 0;
+  }
+  .at-people thead {
+    display: block;
+  }
+  .at-people thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .at-people th {
+    padding: 0;
+    background: transparent;
+  }
+  .at-people th:not(:has(a)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .at-people th a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+  .at-people tbody tr {
+    border: 1px solid var(--mg-border);
+    border-radius: 12px;
+    margin-bottom: 9px;
+    background: #fff;
+    padding: 8px 12px;
+  }
+  .at-people tbody tr:hover {
+    background: #fff;
+  }
+  .at-people td {
+    display: grid;
+    grid-template-columns: 115px minmax(0, 1fr);
+    align-items: center;
+    height: auto;
+    padding: 5px 0;
+    border: 0;
+  }
+  .at-people td[data-label]::before {
+    content: attr(data-label);
+    color: var(--mg-muted);
+    font-size: 13px;
+  }
+  .at-people td[colspan] {
+    display: block;
+  }
+}

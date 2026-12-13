@@ -6,6 +6,7 @@ import type { RegistrationGateway } from "../registration/contracts";
 import { registrationGateway } from "../registration/gateway.server";
 import { loadRegistrationDrawer } from "../registration/drawer.server";
 import EventDetailMain from "../components/events/EventDetailMain";
+import { outcomesGateway } from "../outcomes/gateway.server";
 import type { Route } from "./+types/management-event-detail";
 
 export const headers = noStore;
@@ -32,8 +33,25 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
     const registrations = url.searchParams.get("tab") === "registrations"
       ? await registrationsTab(registrationGateway(actor, request), detail.sessions, url.searchParams)
       : undefined;
-    return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url), canPublish, canComplete, registrations };
+    const tab = url.searchParams.get("tab");
+    const outcomes = outcomesGateway(actor, request);
+    const session = detail.sessions.find(item => item.id === Number(url.searchParams.get("session"))) ?? detail.sessions[0];
+    const [feedback, eligibility] = await Promise.all([
+      tab === "feedback" && session ? outcomeRegion(outcomes.feedback(session.id, url.searchParams)) : undefined,
+      tab === "certificates" ? outcomeRegion(outcomes.eligibility(id, url.searchParams)) : undefined,
+    ]);
+    return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url), canPublish, canComplete, registrations,
+      feedback, feedbackSessionId: session?.id, eligibility };
   });
+}
+
+async function outcomeRegion<T>(work: Promise<T>) {
+  try {
+    return { value: await work, error: null };
+  } catch (error) {
+    if (error instanceof ManagementError && error.status === 403) throw error;
+    return { value: null, error: error instanceof ManagementError ? error.message : "Không thể tải dữ liệu." };
+  }
 }
 
 // FR-OR-06/07/08: registrations of one session, its waitlist, and the drawer opened by `reg`.
@@ -61,9 +79,14 @@ async function registrationsTab(gateway: RegistrationGateway, sessions: Session[
 
 export function action({ request, url, params }: Route.ActionArgs) {
   return mutate(async () => {
-    const gateway = await getManagement(request, url);
     const form = formValues(await request.formData());
     const eventId = Number(params.eventId);
+    if (form.intent === "issueCertificates") {
+      const actor = await managementActor(request, url);
+      const { issued } = await outcomesGateway(actor, request).issue(eventId);
+      return { ok: true, issued, message: issued ? `Đã cấp ${issued} chứng nhận.` : "Không có chứng nhận mới cần cấp." };
+    }
+    const gateway = await getManagement(request, url);
     switch (form.intent) {
       case "saveEvent":
         await gateway.execute({ kind: "saveEvent", id: eventId, input: form.event() });

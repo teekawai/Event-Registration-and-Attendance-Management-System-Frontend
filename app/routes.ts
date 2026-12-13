@@ -1,5 +1,4 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
-import { roleHome } from "./auth/auth";
 
 export default [
   index("routes/home.tsx"),
@@ -26,8 +25,13 @@ export default [
     route("events", "routes/events.tsx"),
     route("events/:eventId", "routes/event-detail.tsx"),
     route("me/registrations", "routes/my-registrations.tsx"),
+    route("me/certificates", "routes/my-certificates.tsx"),
+    route("certificates/:certificateId", "routes/certificate.tsx"),
   ]),
-  ...Object.entries(roleHome).filter(([role]) => !["Admin", "Organiser", "Participant"].includes(role)).map(([role, path]) =>
-    route(path.slice(1), "routes/role-home.tsx", { id: role.toLowerCase() + "-home" }),
+  ...["staff", "speaker"].map((role) =>
+    route(role, "layouts/attendance_layout.tsx", { id: role + "-layout" }, [
+      route("sessions", "routes/attendance-sessions.tsx", { id: role + "-sessions" }),
+      route("sessions/:sessionId", "routes/attendance-detail.tsx", { id: role + "-session-detail" }),
+    ]),
   ),
 ] satisfies RouteConfig;

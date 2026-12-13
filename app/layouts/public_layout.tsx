@@ -4,6 +4,7 @@ import { currentSession } from "../auth/mock-auth.server";
 import type { Route } from "./+types/public_layout";
 import "../assets/management.css";
 import "../assets/public.css";
+import "../assets/outcomes.css";
 
 // Guests may browse; the header adapts to the signed-in role.
 export async function loader({ request }: Route.LoaderArgs) {
@@ -35,6 +36,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
           <nav className="pb-nav" aria-label="Điều hướng chính">
             <NavLink to="/events">Sự kiện</NavLink>
             {participant && <NavLink to="/me/registrations">Đăng ký của tôi</NavLink>}
+            {participant && <NavLink to="/me/certificates">Chứng nhận của tôi</NavLink>}
           </nav>
           <div className="pb-account">
             {!user ? (

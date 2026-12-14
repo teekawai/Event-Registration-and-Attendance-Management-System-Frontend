@@ -3,7 +3,7 @@
 - **Actor:** Khách, Participant (mọi role đều xem được)
 - **Tiền điều kiện:** Không cần đăng nhập.
 - **Quy tắc liên quan:** [BR-15](../01-business-rules.md)
-- **Quyền:** Public (chỉ sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Public (chỉ sự kiện công khai). Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Người dùng mở trang Sự kiện.
@@ -29,6 +29,38 @@
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #16 `GET /events`
 - #7 `GET /categories`
+
+### Mẫu JSON
+#16 `GET /events?q=workshop&categoryId=2&from=2026-12-20&to=2026-12-31&sort=startAt&page=1&pageSize=10` (Public). Khách, Participant, Staff, Speaker chỉ nhận sự kiện công khai (BR-15), gửi `status=Draft` cũng vậy. Sắp xếp được: `startAt` (mặc định), `name`, `createdAt`.
+
+Response `200`:
+```json
+{
+  "items": [
+    {
+      "id": 5,
+      "name": "Workshop AI ứng dụng",
+      "status": "Published",
+      "categoryId": 2,
+      "categoryName": "Workshop",
+      "organiserId": 3,
+      "organiserName": "Trần Thị Bình",
+      "organization": "CLB Công nghệ",
+      "startAt": "2026-12-20T01:00:00+00:00",
+      "endAt": "2026-12-20T09:00:00+00:00",
+      "registrationDeadline": "2026-12-19T01:00:00+00:00",
+      "sessionCount": 2,
+      "availableSeats": 37,
+      "createdAt": "2026-12-07T03:00:00+00:00"
+    }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+Lỗi: `sort=abc` hoặc `pageSize=500` → `400 VALIDATION_FAILED`.
 
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện `Draft` và `Cancelled`, Then khách không thấy trong danh sách

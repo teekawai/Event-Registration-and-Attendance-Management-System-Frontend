@@ -2,8 +2,8 @@
 
 - **Actor:** Organiser
 - **Tiền điều kiện:** Đang xem thống kê sự kiện (FR-OR-16).
-- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard)
-- **Quyền:** Organiser own, Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard-đề-xuất)
+- **Quyền:** Organiser own, Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Dùng chung chức năng với FR-AD-09, bộ lọc là bộ lọc của sự kiện đang xem.

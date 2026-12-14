@@ -38,7 +38,7 @@
 | FR-AD-04, FR-AD-05 | Thêm, sửa và xóa mềm danh mục. Báo lỗi tên trùng, đang sử dụng hoặc sức chứa thấp hơn phiên sắp tới. |
 | FR-AD-06, FR-AD-07 | Lọc danh sách theo URL, tạo bản nháp, đổi Organiser, sửa sự kiện, xem lịch sử, đổi trạng thái và xóa bản nháp. Form giờ Việt Nam chuyển sang UTC. |
 | FR-OR-01–03 | Organiser xem và sửa sự kiện của mình, thao tác vòng đời và quản lý phiên. Mock kiểm tra trùng địa điểm theo khoảng nửa mở và mô phỏng số lượt chờ được nâng khi tăng sức chứa. |
-| FR-OR-04, FR-OR-05 | Tạo, gán và gỡ Staff/Speaker. Tài khoản được tạo có thể đăng nhập và xem danh sách phiên được gán. Chi tiết sự kiện công khai hiển thị Speaker và lịch sử từng lượt đăng ký thuộc giai đoạn 3. |
+| FR-OR-04, FR-OR-05 | Tạo, gán và gỡ Staff/Speaker. Chế độ mock: Organiser đặt mật khẩu khi tạo tài khoản mới, tài khoản đăng nhập được ngay và xem danh sách phiên được gán. Chế độ API: không đặt mật khẩu; tài khoản mới ở trạng thái chưa kích hoạt, Organiser nhận mã kích hoạt một lần để báo người được phân công kích hoạt qua Đăng ký (A4, BR-08). Chi tiết sự kiện công khai hiển thị Speaker và lịch sử từng lượt đăng ký thuộc giai đoạn 3. |
 
 Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-giao-dien-Admin.docx). Có thể dùng `organiser1@sevent.local` đến `organiser3@sevent.local` với mật khẩu `organiser123`, hoặc đăng nhập bằng Organiser vừa tạo. Mục Thống kê có route trong menu. KPI, biểu đồ và xuất báo cáo thuộc giai đoạn 6.
 

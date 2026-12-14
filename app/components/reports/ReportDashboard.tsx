@@ -5,10 +5,13 @@ import { registrationStatuses } from "../../registration/contracts";
 import {
   reportQuery,
   reportStatuses,
+  type Kpis,
   type Option,
+  type Rates,
   type Report,
   type ReportDetail,
   type ReportFilter,
+  type ReportGroup,
 } from "../../reports/contracts";
 import DownloadButtons from "./DownloadButtons";
 import "../../assets/reports.css";
@@ -24,6 +27,40 @@ const statuses = ["total", ...reportStatuses] as const;
 const labelFor = (status: (typeof statuses)[number]) =>
   status === "total" ? "Tổng lượt đăng ký" : registrationStatuses[status];
 const number = new Intl.NumberFormat("vi-VN");
+const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
+const rating = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+// Rates are 0–1 from the API; a 0 denominator gives `null`, shown as "–" (FR-AD-08 2a).
+const showRate = (value: number | null) => (value === null ? "–" : percent.format(value));
+const showRating = (value: number | null) => (value === null ? "–" : rating.format(value));
+const showCount = (value: number | null) => (value === null ? "–" : number.format(value));
+
+// The eight KPIs of FR-AD-08 and report-spec.md mục 3.
+const kpiCards: [label: string, value: (kpis: Kpis) => string][] = [
+  ["Tổng lượt đăng ký", (kpis) => number.format(kpis.totalRegistrations)],
+  ["Tỷ lệ có mặt", (kpis) => showRate(kpis.attendanceRate)],
+  ["Tỷ lệ hủy", (kpis) => showRate(kpis.cancellationRate)],
+  ["Tỷ lệ lấp đầy", (kpis) => showRate(kpis.fillRate)],
+  ["Nhu cầu vượt (đang chờ)", (kpis) => number.format(kpis.waitlisted)],
+  ["Điểm đánh giá TB", (kpis) => showRating(kpis.averageRating)],
+  ["Số vắng mặt", (kpis) => number.format(kpis.absent)],
+  ["Chứng nhận đã cấp", (kpis) => number.format(kpis.certificatesIssued)],
+];
+// Non-drillable columns of each row (report-spec.md mục 4.1, 4.3).
+const rowMetrics: [label: string, value: (group: ReportGroup) => string][] = [
+  ["Sức chứa", (group) => number.format(group.capacity)],
+  ...(
+    [
+      ["Tỷ lệ có mặt", "attendanceRate"],
+      ["Tỷ lệ hủy", "cancellationRate"],
+      ["Tỷ lệ lấp đầy", "fillRate"],
+    ] as [string, keyof Omit<Rates, "averageRating">][]
+  ).map(([label, key]): [string, (group: ReportGroup) => string] => [
+    label,
+    (group) => showRate(group[key]),
+  ]),
+  ["Điểm đánh giá TB", (group) => showRating(group.averageRating)],
+  ["Chứng nhận đã cấp", (group) => showCount(group.certificatesIssued)],
+];
 
 export default function ReportDashboard({
   screen,
@@ -166,14 +203,10 @@ export default function ReportDashboard({
       {displayed && (
         <>
           <dl className="rp-kpis">
-            {[
-                ...statuses.map((status) => [labelFor(status), displayed.totals[status]] as const),
-                ["Sự kiện", displayed.eventCount] as const,
-                ["Phiên", displayed.sessionCount] as const,
-            ].map(([label, value]) => (
+            {kpiCards.map(([label, value]) => (
               <div className="mg-card" key={label}>
                 <dt>{label}</dt>
-                <dd>{number.format(value)}</dd>
+                <dd>{value(displayed.kpis)}</dd>
               </div>
             ))}
           </dl>
@@ -185,6 +218,11 @@ export default function ReportDashboard({
                   {statuses.map((status) => (
                     <th scope="col" key={status}>
                       {labelFor(status)}
+                    </th>
+                  ))}
+                  {rowMetrics.map(([label]) => (
+                    <th scope="col" key={label}>
+                      {label}
                     </th>
                   ))}
                 </tr>
@@ -207,11 +245,14 @@ export default function ReportDashboard({
                           </button>
                         </td>
                       ))}
+                      {rowMetrics.map(([label, value]) => (
+                        <td key={label}>{value(group)}</td>
+                      ))}
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={statuses.length + 1}>Không có dữ liệu.</td>
+                    <td colSpan={statuses.length + rowMetrics.length + 1}>Không có dữ liệu.</td>
                   </tr>
                 )}
               </tbody>
@@ -228,7 +269,13 @@ export default function ReportDashboard({
 }
 
 function Charts({ report }: { report: Report }) {
-  const max = Math.max(1, ...report.groups.map((group) => group.total));
+  // The stacked bar includes cancelled registrations, which `total` leaves out.
+  const max = Math.max(
+    1,
+    ...report.groups.map((group) =>
+      reportStatuses.reduce((sum, status) => sum + group[status], 0),
+    ),
+  );
   const trendMax = Math.max(1, ...report.trend.map((point) => point.total));
   const start = Date.parse(report.trend[0]?.day ?? "");
   const end = Date.parse(report.trend.at(-1)?.day ?? "");

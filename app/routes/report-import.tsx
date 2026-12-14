@@ -6,6 +6,9 @@ import { reportActor } from "../reports/route.server";
 import { schemaError } from "../reports/xml-schema.server";
 import type { Route } from "./+types/report-import";
 
+const uncertainMessage =
+  "Chưa xác định được kết quả nhập. Hãy tải lại danh sách đăng ký và kiểm tra trước khi nhập lại.";
+
 // Bound the multipart buffer even when the uploader omits Content-Length.
 async function readUpload(request: Request) {
   const limit = maxXmlBytes + 64 * 1024;
@@ -51,6 +54,13 @@ export async function action({ request, params }: Route.ActionArgs) {
     return "stage" in result ? data({ ...result, code: "XML_INVALID" }, { status: 400 }) : result;
   } catch (error) {
     if (!(error instanceof ManagementError)) throw error;
+    // The import is one transaction: after a timeout or lost connection it may or may not have been
+    // committed, so the form stays locked until the list is reloaded and checked (GĐ6, FR-OR-14).
+    if (error.code === "NETWORK_ERROR")
+      return {
+        uncertain: true,
+        message: uncertainMessage,
+      };
     return data({ message: error.message, code: error.code }, { status: error.status });
   }
 }
@@ -60,7 +70,7 @@ export async function clientAction({ serverAction }: Route.ClientActionArgs) {
     return await serverAction();
   } catch (error) {
     if (error instanceof Response || isRouteErrorResponse(error)) throw error;
-    return { uncertain: true, message: "Chưa xác định được kết quả nhập." };
+    return { uncertain: true, message: uncertainMessage };
   }
 }
 

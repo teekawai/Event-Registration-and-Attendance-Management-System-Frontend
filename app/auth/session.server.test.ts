@@ -161,6 +161,26 @@ describe("sessionMiddleware", () => {
     expect(response.headers.get("Set-Cookie")).toMatch(/^sevent_session=; Max-Age=0/);
   });
 
+  it("sets Secure only when the request arrived over HTTPS (issue #25)", async () => {
+    const setCookie = async (request: Request) => {
+      const response = await sessionMiddleware(request, async () => new Response("ok"));
+      return response.headers.get("Set-Cookie") ?? "";
+    };
+    const garbage = (url: string, headers: Record<string, string> = {}) =>
+      new Request(url, { headers: { Cookie: "sevent_session=garbage", ...headers } });
+    expect(await setCookie(garbage("http://fe/events"))).not.toMatch(/;\s*Secure/i);
+    expect(await setCookie(garbage("https://fe/events"))).toMatch(/;\s*Secure/i);
+    expect(await setCookie(garbage("http://fe/events", { "X-Forwarded-Proto": "https" }))).toMatch(
+      /;\s*Secure/i,
+    );
+    expect(
+      await setCookie(garbage("http://fe/events", { "X-Forwarded-Proto": " HTTPS , http" })),
+    ).toMatch(/;\s*Secure/i);
+    expect(
+      await setCookie(garbage("http://fe/events", { "X-Forwarded-Proto": "http, https" })),
+    ).not.toMatch(/;\s*Secure/i);
+  });
+
   it("keeps the cookie and reports an unverified session when the API is unreachable", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
     const response = await sessionMiddleware(page(await cookieHeader(tokens)), async () => {

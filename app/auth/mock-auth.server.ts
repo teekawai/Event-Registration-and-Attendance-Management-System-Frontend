@@ -1,6 +1,7 @@
 import { randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { createCookie, redirect } from "react-router";
 import { roleHome, type Role } from "./auth";
+import { isSecureRequest } from "./secure-cookie.server";
 
 type User = { email: string; fullName: string; role: Role };
 type Account = User & { salt: string; passwordHash: Buffer | null; phone?: string; organization?: string; id: number; createdAt: string };
@@ -15,7 +16,6 @@ const cookie = createCookie("sevent_mock_session", {
   httpOnly: true,
   path: "/",
   sameSite: "lax",
-  secure: !import.meta.env.DEV,
   maxAge: (refreshLifetime * 2) / 1000,
 });
 
@@ -136,7 +136,7 @@ export async function currentSession(request: Request) {
 export async function clearSession(request: Request) {
   const id = await sessionId(request);
   if (id) sessions.delete(id);
-  return cookie.serialize("", { maxAge: 0 });
+  return cookie.serialize("", { maxAge: 0, secure: isSecureRequest(request) });
 }
 
 export async function startSession(request: Request, user: User) {
@@ -157,7 +157,7 @@ export async function startSession(request: Request, user: User) {
     !["/login", "/register", "/logout"].includes(candidate.pathname.replace(/\/+$/, "").toLowerCase());
   const next = valid ? candidate.pathname + candidate.search + candidate.hash : roleHome[user.role];
 
-  return redirect(next, { headers: { "Set-Cookie": await cookie.serialize(id), "Cache-Control": "no-store" } });
+  return redirect(next, { headers: { "Set-Cookie": await cookie.serialize(id, { secure: isSecureRequest(request) }), "Cache-Control": "no-store" } });
 }
 
 export async function requireRole(request: Request, url: URL, role: Role) {

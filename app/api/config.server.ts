@@ -12,7 +12,13 @@ export function dataMode(env: Env = process.env): DataMode {
   if (mode)
     throw new ConfigError(`SEVENT_DATA_MODE chỉ nhận "api" hoặc "mock", đang là "${mode}".`);
   // The backend compose file only sets SEVENT_API_URL, so its presence selects the API.
-  return env.SEVENT_API_URL?.trim() ? "api" : "mock";
+  if (env.SEVENT_API_URL?.trim()) return "api";
+  // Production must not fall back to mock auth by accident (issue #25); mock stays an explicit choice.
+  if (env.NODE_ENV === "production")
+    throw new ConfigError(
+      "Bản production cần SEVENT_API_URL (hoặc đặt rõ SEVENT_DATA_MODE=mock, kèm SEVENT_ENABLE_MOCK_AUTH=true để đăng nhập bằng tài khoản mẫu).",
+    );
+  return "mock";
 }
 
 // Base URL of the API including its `/api` prefix (api-contract.md: `{API_URL}/api`), without a trailing slash.

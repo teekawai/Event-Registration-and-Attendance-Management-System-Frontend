@@ -14,6 +14,7 @@ import {
 import { ManagementError, type Actor } from "../management/contracts";
 import { homeFor, isRole, primaryRole, type Role } from "./auth";
 import * as mock from "./mock-auth.server";
+import { isSecureRequest } from "./secure-cookie.server";
 
 // Single entry point for sign-in state; routes and layouts never import mock-auth.server.ts directly.
 // Mock mode keeps the in-memory accounts; API mode calls #1–#3a (api-contract.md mục 1.2, BR-03).
@@ -46,7 +47,6 @@ const cookie = createCookie("sevent_session", {
   httpOnly: true,
   path: "/",
   sameSite: "lax",
-  secure: !import.meta.env.DEV,
 });
 
 export const rolesOf = (actor: Actor): Role[] => actor.roles ?? [actor.role];
@@ -89,13 +89,15 @@ export function nextPath(request: Request, roles: readonly Role[]) {
   return valid ? candidate.pathname + candidate.search + candidate.hash : homeFor(roles);
 }
 
-async function writeCookie(response: Response, state: RequestState) {
+async function writeCookie(request: Request, response: Response, state: RequestState) {
   const tokens = state.tokens;
+  const secure = isSecureRequest(request);
   const value = tokens
     ? await cookie.serialize(tokens, {
         expires: new Date(Date.parse(tokens.refreshTokenExpiresAt) + cookieGraceMs),
+        secure,
       })
-    : await cookie.serialize("", { maxAge: 0 });
+    : await cookie.serialize("", { maxAge: 0, secure });
   try {
     response.headers.append("Set-Cookie", value);
     return response;
@@ -123,7 +125,7 @@ export async function sessionMiddleware(request: Request, next: () => Promise<Re
     state.changed = true;
   }
   const response = await runWithRequestState(state, next);
-  return state.changed ? writeCookie(response, state) : response;
+  return state.changed ? writeCookie(request, response, state) : response;
 }
 
 export async function currentSession(request: Request): Promise<SessionState> {

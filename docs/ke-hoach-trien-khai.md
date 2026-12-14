@@ -45,8 +45,8 @@ Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-gia
 ### Thay mock bằng API thật
 
 1. Tạo adapter phía máy chủ triển khai `ManagementGateway` trong [contracts.ts](../app/management/contracts.ts). Dùng các mã endpoint trong use case để ánh xạ thao tác danh sách, chi tiết và `execute(command)` sang HTTP. DTO giao diện dùng chuỗi UTC, dữ liệu phân trang `{ items, total, page, pageSize }` và ID số theo schema thiết kế.
-2. Đổi factory [gateway.server.ts](../app/management/gateway.server.ts) để trả adapter API theo phiên của `request`. Route loader/action và component không cần gọi thẳng endpoint. Phần phiên đăng nhập được quản lý riêng ở [mock-auth.server.ts](../app/auth/mock-auth.server.ts).
-3. Ánh xạ lỗi API sang `ManagementError` gồm HTTP status, thông báo và lỗi theo tên trường. Xác nhận các nút chuyển trạng thái từ API và quyền theo tài nguyên. Tài liệu thiết kế chưa cung cấp sơ đồ trạng thái đầy đủ, nên mock dùng các bước công bố, đóng đăng ký, hoàn tất và hủy.
+2. Đổi factory [gateway.server.ts](../app/management/gateway.server.ts) để trả adapter API theo phiên của `request`. Route loader/action và component không cần gọi thẳng endpoint. Phiên đăng nhập đi qua [session.server.ts](../app/auth/session.server.ts); chế độ mock dùng [mock-auth.server.ts](../app/auth/mock-auth.server.ts) bên dưới.
+3. Ánh xạ lỗi API sang `ManagementError` gồm HTTP status, thông báo và lỗi theo tên trường. Nút chuyển trạng thái theo sơ đồ ở mục 2 của [quy tắc nghiệp vụ Backend](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/srs/01-business-rules.md): `Draft → Published → RegistrationClosed → Completed`, và `Cancelled` từ ba trạng thái đầu (FR-OR-02). API vẫn kiểm tra điều kiện chuyển và quyền theo tài nguyên.
 4. Kiểm tra lại các luồng 400/403/404/409/422, tải lại sau thao tác lưu, quyền sau khi đổi Organiser và các trường hợp đăng ký liên quan tới thay đổi sức chứa hoặc hủy sự kiện.
 
 - [ ] **FR-AD-01, FR-AD-02** · Làm danh sách người dùng có tìm kiếm, lọc, sắp xếp và phân trang. Thêm form tạo Organiser.

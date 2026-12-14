@@ -56,6 +56,12 @@ Tài liệu này ghi lại các thay đổi đã thực hiện và kết quả k
 - Nền (B-0): `app/api/` gồm cấu hình `SEVENT_DATA_MODE`/`SEVENT_API_URL`, HTTP client đọc ProblemDetails và phân trang (api-contract mục 1.4–1.5), timeout 10 giây báo `NETWORK_ERROR`. [session.server.ts](../../app/auth/session.server.ts) giữ token trong cookie HttpOnly phía server, middleware ở `root.tsx` tự refresh theo BR-03, hỗ trợ nhiều role (A1, FR-CM-05) và mã kích hoạt khi đăng ký (FR-PA-01, BR-08). Khi API mất kết nối, trang công khai vẫn hiện và trang cần đăng nhập trả 503 có thông báo.
 - Adapter (B-1…B-4): `api.server.ts` trong `management`, `registration`, `attendance`, `outcomes`, `reports`; factory `gateway.server.ts` chọn API hoặc mock. Mock báo cáo tách sang `app/reports/mock.server.ts`. Mock chứng nhận theo BR-34, số lượt của Speaker theo FR-SP-01, bảng báo cáo theo report-spec.
 - Kiểm tra: lint, typecheck, 187 test, build đều xanh. Mỗi gói được review theo use case và DTO thật của backend. Nghiệm thu end-to-end 12/12 bước với backend Docker trên máy: Admin tạo sự kiện, Organiser tạo phiên và phân công (có mã kích hoạt), Participant đăng ký, kích hoạt Staff mới, Staff check-in/chốt/sửa nhầm vắng, Speaker xem chỉ đọc, đánh giá, cấp và in chứng nhận, thống kê khớp #53, xuất CSV/XML/XSD, kiểm tra quyền, bản production và chế độ mock.
+- Sửa sau khi đối chiếu lại tài liệu:
+  - Bản production thiếu `SEVENT_API_URL` báo lỗi cấu hình thay vì chạy dữ liệu mẫu ([issue #25](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Frontend/issues/25)). Muốn chạy mock trên bản build thì đặt `SEVENT_DATA_MODE=mock`, kèm `SEVENT_ENABLE_MOCK_AUTH=true` để đăng nhập.
+  - Cookie phiên có cờ `Secure` khi request đến qua HTTPS, kể cả qua proxy đặt `X-Forwarded-Proto`.
+  - Adapter đánh giá và chứng nhận bỏ tham số lọc không hợp lệ (api-contract mục 1.5).
+  - Mock đếm số sự kiện của loại chỉ tính sự kiện công khai (FR-AD-04).
+  - Lint, typecheck, 192 test, build và Prettier trên các file đã sửa đều xanh.
 - Còn lại: nghiệm thu trên URL deploy, nhập XML lỗi và mất mạng trên trình duyệt (mới có unit test và kiểm tra trực tiếp adapter), giao diện mobile. Gửi đánh giá thành công chưa thấy thông báo sau khi đóng hộp thoại, cần kiểm tra thêm. Các điểm cần backend thống nhất ghi ở [mục tích hợp API thật](../can_trao_doi_voi_backend.md#tích-hợp-api-thật).
 
 ## Chạy thử và tiếp tục

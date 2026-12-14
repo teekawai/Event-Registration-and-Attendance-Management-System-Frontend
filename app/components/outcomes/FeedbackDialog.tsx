@@ -9,6 +9,7 @@ type FeedbackResult = {
   message?: string;
   fields?: Record<string, string>;
   status?: number;
+  uncertain?: boolean;
 };
 
 export default function FeedbackDialog({
@@ -33,7 +34,7 @@ export default function FeedbackDialog({
   const id = useId();
   const busy = fetcher.state !== "idle";
   const result = fetcher.data;
-  const uncertain = result?.status === 503;
+  const uncertain = result?.uncertain || result?.status === 503;
   const checking = verification.state !== "idle";
   const checked = !!verification.data && !verification.data.verificationFailed && !checking;
   const verified = verification.data?.items.some(

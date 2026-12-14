@@ -62,7 +62,7 @@ export function mockOutcomes(actor: Actor): OutcomesGateway {
     const sessionIds = new Set(
       sessions.filter((session) => session.eventId === eventId).map((session) => session.id),
     );
-    const rows = new Map<number, EligibilityRow>();
+    const rows = new Map<number, EligibilityRow & { totalSessions: number }>();
     for (const item of registrations) {
       if (
         !sessionIds.has(item.sessionId) ||
@@ -86,8 +86,8 @@ export function mockOutcomes(actor: Actor): OutcomesGateway {
     }
     const completed = event.status === "Completed";
     for (const row of rows.values()) {
-      // Schema default. The real adapter will pass through the API's eligible flag.
-      row.eligible = completed && row.attended > 0 && row.attended * 100 >= 80 * row.totalSessions;
+      // BR-34: a Completed event and at least one Attended registration; no attendance ratio.
+      row.eligible = completed && row.attended > 0;
     }
     return { completed, rows: [...rows.values()] };
   }

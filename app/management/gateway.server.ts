@@ -1,8 +1,9 @@
+import { dataMode } from "../api/config.server";
+import { apiManagement } from "./api.server";
 import type { Actor, ManagementGateway } from "./contracts";
 import { mockManagement } from "./mock.server";
 
-// Replace this factory with the API adapter once its contract is available.
-// The request carries session information for the future server-side transport.
+// API mode uses the HTTP adapter; the session tokens travel with the request (app/api/tokens.server.ts).
 export function managementGateway(actor: Actor, _request: Request): ManagementGateway {
-  return mockManagement(actor);
+  return dataMode() === "api" ? apiManagement(actor) : mockManagement(actor);
 }

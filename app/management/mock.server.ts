@@ -8,7 +8,7 @@ import {
 import {
   cancelSessionRegistrations, changeStatus, createRegistration, promoteWaitlist, sessionCounts,
 } from "../registration/store.server";
-import type { RegistrationStatus } from "../registration/contracts";
+import { publicStatuses, type RegistrationStatus } from "../registration/contracts";
 
 type CategoryRecord = Omit<Category, "eventCount"> & { deleted?: boolean };
 type VenueRecord = Venue & { deleted?: boolean };
@@ -434,7 +434,9 @@ export function mockManagement(actor: Actor): ManagementGateway {
     },
     async listCategories() {
       return categories.filter(item => !item.deleted).map(({ deleted: _deleted, ...item }) => ({
-        ...item, eventCount: events.filter(e => e.categoryId === item.id).length,
+        // Only public events count, not Draft or Cancelled (FR-AD-04, BR-15).
+        ...item, eventCount: events.filter(e => e.categoryId === item.id &&
+          (publicStatuses as readonly string[]).includes(e.status)).length,
       })).sort((a, b) => a.name.localeCompare(b.name, "vi"));
     },
     async listVenues(query) {

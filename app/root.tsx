@@ -10,7 +10,11 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { sessionMiddleware } from "./auth/session.server";
 import "./app.css";
+
+// Shares the API tokens of the request with every loader/action and saves refreshed tokens (BR-03).
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => sessionMiddleware(request, next)];
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -63,11 +67,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       error.status === 404
         ? "The requested page could not be found."
         : error.statusText || details;
-    if (area) {
-      const data: unknown = error.data;
+    const data: unknown = error.data;
+    const text = typeof data === "object" && data && "message" in data && typeof data.message === "string"
+      ? data.message : undefined;
+    // Management areas always explain the error; elsewhere a server message (e.g. 503 session not verified) is shown.
+    if (area || text) {
       message = error.status === 404 ? "Không tìm thấy dữ liệu" : "Không thể tải dữ liệu";
-      details = typeof data === "object" && data && "message" in data && typeof data.message === "string"
-        ? data.message : "Vui lòng thử lại.";
+      details = text ?? "Vui lòng thử lại.";
     }
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;

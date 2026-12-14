@@ -50,10 +50,36 @@ Tài liệu này ghi lại các thay đổi đã thực hiện và kết quả k
 - [Gateway báo cáo](../../app/reports/gateway.server.ts) cô lập dữ liệu và quyền theo sự kiện. [Trao đổi với backend](../can_trao_doi_voi_backend.md) ghi rõ các giả định về KPI, schema, quy tắc nhập và onboarding.
 - Lint, typecheck, build và 38 test đã qua. Kiểm tra HTTP xác nhận phân quyền, chi tiết, BOM CSV và số liệu tăng sau khi nhập. XML sự kiện rỗng và có đăng ký đều hợp lệ với XSD mock qua trình kiểm tra .NET. Còn đối chiếu dữ liệu và schema thật, giao diện mobile và mở CSV trong Excel.
 
+## 2026-12-14 · Tích hợp backend thật
+
+- Theo [hướng dẫn tích hợp backend](../huong-dan-tich-hop-backend.md) trên nhánh `feat/25-backend-integration`, dựng từ nhánh của PR #28. Quy trình Điều phối, Coding, Review như Phase 3; từ lượt sửa thứ hai, Coding chạy Sonnet và Điều phối tự review theo tài liệu.
+- Nền (B-0): `app/api/` gồm cấu hình `SEVENT_DATA_MODE`/`SEVENT_API_URL`, HTTP client đọc ProblemDetails và phân trang (api-contract mục 1.4–1.5), timeout 10 giây báo `NETWORK_ERROR`. [session.server.ts](../../app/auth/session.server.ts) giữ token trong cookie HttpOnly phía server, middleware ở `root.tsx` tự refresh theo BR-03, hỗ trợ nhiều role (A1, FR-CM-05) và mã kích hoạt khi đăng ký (FR-PA-01, BR-08). Khi API mất kết nối, trang công khai vẫn hiện và trang cần đăng nhập trả 503 có thông báo.
+- Adapter (B-1…B-4): `api.server.ts` trong `management`, `registration`, `attendance`, `outcomes`, `reports`; factory `gateway.server.ts` chọn API hoặc mock. Mock báo cáo tách sang `app/reports/mock.server.ts`. Mock chứng nhận theo BR-34, số lượt của Speaker theo FR-SP-01, bảng báo cáo theo report-spec.
+- Thay đổi giao diện khi nối API. Không thêm route hay màn hình mới; chỉ sửa màn hình đã có ở những chỗ contract thật khác bản mock:
+  - Gán Staff/Speaker ở chi tiết sự kiện: chế độ API bỏ ô mật khẩu, tài khoản mới được tạo ở trạng thái chưa kích hoạt và Organiser nhận mã kích hoạt kèm hướng dẫn, chỉ một lần (A4, BR-07, BR-08, FR-OR-04 bước 4, FR-OR-05; #28, #31 không có trường mật khẩu). Chế độ mock vẫn theo luật cũ: giữ ô mật khẩu, tài khoản tạo xong đăng nhập được ngay, chưa theo [FR-OR-04](../use-cases/FR-OR-04-quan-ly-staff.md) và [FR-OR-05](../use-cases/FR-OR-05-quan-ly-speaker.md) bản đồng bộ ngày 13/12 (PR #26).
+  - Đăng ký tài khoản: ô "Mã kích hoạt" hiện khi API báo lỗi ở `activationCode` (FR-PA-01 3b, BR-08).
+  - Menu và điều hướng gộp mục của mọi role người dùng có (A1, FR-CM-05). Đăng nhập báo "Phiên đăng nhập đã hết hạn" khi bị chuyển về `/login` (FR-CM-02).
+  - Người dùng (Admin): cột vai trò hiện mọi role, thêm cột "Kích hoạt" (FR-AD-01).
+  - Địa điểm: bỏ sắp xếp theo địa chỉ vì #11 chỉ sắp theo `name`, `capacity`, `createdAt` (FR-AD-05).
+  - Phiên điểm danh: thẻ có mặt / vắng / chưa điểm danh lấy từ #33; phiên của Speaker không có thẻ này (FR-ST-01, FR-SP-01).
+  - Chứng nhận: cột "Phiên có mặt" chỉ hiện số phiên có mặt vì #46 không có tổng số phiên (FR-OR-10).
+  - Thống kê: 8 KPI, cột sức chứa, tỷ lệ, điểm TB, chứng nhận; tỷ lệ 0–1 hiện dạng %, mẫu số 0 hiện "–" (FR-AD-08, report-spec mục 3–4).
+  - Tab XML: nút chép email và mã kích hoạt, hỏi trước khi bỏ danh sách mã, cảnh báo khi rời trang lúc còn mã (FR-OR-14 bước 5, BR-08).
+  - Check-in, chốt điểm danh, gửi đánh giá và nhập XML: mất kết nối thì báo kết quả chưa xác định, yêu cầu tải lại trước khi gửi lại (hướng dẫn tích hợp mục 3).
+  - Kết quả đăng ký phiên ẩn tên phiên khi không đọc được tên từ #39 (#35 không trả tên phiên).
+- Kiểm tra: lint, typecheck, 187 test, build đều xanh. Mỗi gói được review theo use case và DTO thật của backend. Nghiệm thu end-to-end 12/12 bước với backend Docker trên máy: Admin tạo sự kiện, Organiser tạo phiên và phân công (có mã kích hoạt), Participant đăng ký, kích hoạt Staff mới, Staff check-in/chốt/sửa nhầm vắng, Speaker xem chỉ đọc, đánh giá, cấp và in chứng nhận, thống kê khớp #53, xuất CSV/XML/XSD, kiểm tra quyền, bản production và chế độ mock.
+- Sửa sau khi đối chiếu lại tài liệu:
+  - Bản production thiếu `SEVENT_API_URL` báo lỗi cấu hình thay vì chạy dữ liệu mẫu ([issue #25](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Frontend/issues/25)). Muốn chạy mock trên bản build thì đặt `SEVENT_DATA_MODE=mock`, kèm `SEVENT_ENABLE_MOCK_AUTH=true` để đăng nhập.
+  - Cookie phiên có cờ `Secure` khi request đến qua HTTPS, kể cả qua proxy đặt `X-Forwarded-Proto`.
+  - Adapter đánh giá và chứng nhận bỏ tham số lọc không hợp lệ (api-contract mục 1.5).
+  - Mock đếm số sự kiện của loại chỉ tính sự kiện công khai (FR-AD-04).
+  - Lint, typecheck, 192 test, build và Prettier trên các file đã sửa đều xanh.
+- Còn lại: nghiệm thu trên URL deploy, nhập XML lỗi và mất mạng trên trình duyệt (mới có unit test và kiểm tra trực tiếp adapter), giao diện mobile. Gửi đánh giá thành công chưa thấy thông báo sau khi đóng hộp thoại, cần kiểm tra thêm. Các điểm cần backend thống nhất ghi ở [mục tích hợp API thật](../can_trao_doi_voi_backend.md#tích-hợp-api-thật).
+
 ## Chạy thử và tiếp tục
 
 - Chạy `npm run dev`, mở `/login`. Admin dùng `admin@sevent.local` với mật khẩu `admin`. Organiser mẫu dùng `organiser1@sevent.local` với mật khẩu `organiser123`. Participant mẫu dùng `participant1@sevent.local` hoặc `participant2@sevent.local` với mật khẩu `participant123`. Dữ liệu mock nằm trong bộ nhớ và mất khi khởi động lại máy chủ.
-- Khi có đặc tả API, triển khai adapter phía máy chủ theo `ManagementGateway` và `RegistrationGateway`, đổi factory và ánh xạ kiểu dữ liệu, phân trang, lỗi theo trường và mã lỗi. Tích hợp xác thực thật qua lớp phiên riêng.
+- Chạy với API thật: dựng backend theo [README Backend](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/README.md) (`docker compose up`, nạp dữ liệu demo bằng `--seed`), rồi chạy `SEVENT_DATA_MODE=api SEVENT_API_URL=http://localhost:<cổng API>/api npm run dev`. Tài khoản demo của backend là `admin@example.com`, `organiser1@example.com`, `staff1@example.com`, `speaker1@example.com`, `participant01@example.com`…, mật khẩu do người seed đặt. Nếu Windows giữ chỗ cổng (xem `netsh interface ipv4 show excludedportrange protocol=tcp`), đổi `API_PORT` trong `.env` của backend và cổng dev của frontend.
 - Để thử Phase 4, công bố một sự kiện có phiên bắt đầu trong vài phút tới, đặt hạn đăng ký trước giờ bắt đầu và sau giờ hiện tại. Gán Staff theo sự kiện và Speaker theo phiên. Participant đăng ký trước để lấy mã check-in.
 - Để thử Phase 5, đăng nhập Participant mẫu `participant1@sevent.local` để đánh giá lượt đã có mặt. Admin mở sự kiện “Hội thảo chuyển đổi số” để cấp chứng nhận, rồi Participant xem tại mục Chứng nhận của tôi.
 - Để thử Phase 6, Admin mở Thống kê hoặc mở một sự kiện đã công bố rồi chọn tab XML. Có thể mở rộng khoảng ngày để xem các phiên trong tương lai. Khi có contract backend, thay adapter mock và nghiệm thu lại dữ liệu, quyền, tệp xuất và báo lỗi nhập.

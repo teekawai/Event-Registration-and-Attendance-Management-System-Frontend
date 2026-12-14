@@ -2,9 +2,9 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1–6 đã có bản mock cho 42 use case.** Còn bước tích hợp API và nghiệm thu với backend. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1–6 đã có bản mock cho 42 use case và adapter API thật** trên nhánh `feat/25-backend-integration` (14/12/2026). `SEVENT_DATA_MODE=api|mock` chọn nguồn dữ liệu, `SEVENT_API_URL` là địa chỉ API, theo [hướng dẫn tích hợp backend](./huong-dan-tich-hop-backend.md). Luồng end-to-end đủ 5 role đã chạy với backend chạy trên máy. Checklist bên dưới chưa đánh dấu vì còn chờ review nhánh và nghiệm thu trên bản deploy. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](../api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
-**Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
+**Việc tiếp theo** là review và merge nhánh tích hợp, nghiệm thu trên URL deploy ([issue #25](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Frontend/issues/25)), rồi thống nhất các điểm còn mở trong [trao đổi với backend](./can_trao_doi_voi_backend.md#tích-hợp-api-thật).
 
 ## Cách tiếp tục công việc
 
@@ -38,15 +38,15 @@
 | FR-AD-04, FR-AD-05 | Thêm, sửa và xóa mềm danh mục. Báo lỗi tên trùng, đang sử dụng hoặc sức chứa thấp hơn phiên sắp tới. |
 | FR-AD-06, FR-AD-07 | Lọc danh sách theo URL, tạo bản nháp, đổi Organiser, sửa sự kiện, xem lịch sử, đổi trạng thái và xóa bản nháp. Form giờ Việt Nam chuyển sang UTC. |
 | FR-OR-01–03 | Organiser xem và sửa sự kiện của mình, thao tác vòng đời và quản lý phiên. Mock kiểm tra trùng địa điểm theo khoảng nửa mở và mô phỏng số lượt chờ được nâng khi tăng sức chứa. |
-| FR-OR-04, FR-OR-05 | Tạo, gán và gỡ Staff/Speaker. Tài khoản được tạo có thể đăng nhập và xem danh sách phiên được gán. Chi tiết sự kiện công khai hiển thị Speaker và lịch sử từng lượt đăng ký thuộc giai đoạn 3. |
+| FR-OR-04, FR-OR-05 | Tạo, gán và gỡ Staff/Speaker. Chế độ mock: Organiser đặt mật khẩu khi tạo tài khoản mới, tài khoản đăng nhập được ngay và xem danh sách phiên được gán. Chế độ API: không đặt mật khẩu; tài khoản mới ở trạng thái chưa kích hoạt, Organiser nhận mã kích hoạt một lần để báo người được phân công kích hoạt qua Đăng ký (A4, BR-08). Chi tiết sự kiện công khai hiển thị Speaker và lịch sử từng lượt đăng ký thuộc giai đoạn 3. |
 
 Giao diện Admin bám [thiết kế Word](./interfaces-design/SEvent-Dac-ta-giao-dien-Admin.docx). Có thể dùng `organiser1@sevent.local` đến `organiser3@sevent.local` với mật khẩu `organiser123`, hoặc đăng nhập bằng Organiser vừa tạo. Mục Thống kê có route trong menu. KPI, biểu đồ và xuất báo cáo thuộc giai đoạn 6.
 
 ### Thay mock bằng API thật
 
 1. Tạo adapter phía máy chủ triển khai `ManagementGateway` trong [contracts.ts](../app/management/contracts.ts). Dùng các mã endpoint trong use case để ánh xạ thao tác danh sách, chi tiết và `execute(command)` sang HTTP. DTO giao diện dùng chuỗi UTC, dữ liệu phân trang `{ items, total, page, pageSize }` và ID số theo schema thiết kế.
-2. Đổi factory [gateway.server.ts](../app/management/gateway.server.ts) để trả adapter API theo phiên của `request`. Route loader/action và component không cần gọi thẳng endpoint. Phần phiên đăng nhập được quản lý riêng ở [mock-auth.server.ts](../app/auth/mock-auth.server.ts).
-3. Ánh xạ lỗi API sang `ManagementError` gồm HTTP status, thông báo và lỗi theo tên trường. Xác nhận các nút chuyển trạng thái từ API và quyền theo tài nguyên. Tài liệu thiết kế chưa cung cấp sơ đồ trạng thái đầy đủ, nên mock dùng các bước công bố, đóng đăng ký, hoàn tất và hủy.
+2. Đổi factory [gateway.server.ts](../app/management/gateway.server.ts) để trả adapter API theo phiên của `request`. Route loader/action và component không cần gọi thẳng endpoint. Phiên đăng nhập đi qua [session.server.ts](../app/auth/session.server.ts); chế độ mock dùng [mock-auth.server.ts](../app/auth/mock-auth.server.ts) bên dưới.
+3. Ánh xạ lỗi API sang `ManagementError` gồm HTTP status, thông báo và lỗi theo tên trường. Nút chuyển trạng thái theo sơ đồ ở mục 2 của [quy tắc nghiệp vụ Backend](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Backend/blob/main/doc/srs/01-business-rules.md): `Draft → Published → RegistrationClosed → Completed`, và `Cancelled` từ ba trạng thái đầu (FR-OR-02). API vẫn kiểm tra điều kiện chuyển và quyền theo tài nguyên.
 4. Kiểm tra lại các luồng 400/403/404/409/422, tải lại sau thao tác lưu, quyền sau khi đổi Organiser và các trường hợp đăng ký liên quan tới thay đổi sức chứa hoặc hủy sự kiện.
 
 - [ ] **FR-AD-01, FR-AD-02** · Làm danh sách người dùng có tìm kiếm, lọc, sắp xếp và phân trang. Thêm form tạo Organiser.
@@ -123,4 +123,5 @@ Chạy `npm run dev`. Participant mẫu `participant1@sevent.local`, `participan
 | 2026-12-07 | 0/42 use case | Lập kế hoạch từ tài liệu hiện có. Bắt đầu giai đoạn 1 với contract đăng ký, đăng nhập, refresh và `/auth/me`. |
 | 2026-12-07 | Phase 1 có bản mock | Đã kiểm tra typecheck, build và luồng HTTP cho Admin, Participant, phân quyền, lỗi form và đăng xuất. Bước tiếp theo là tích hợp backend, kiểm tra giao diện trên trình duyệt và triển khai Admin theo thiết kế sẽ cung cấp. |
 | 2026-12-08 | Phase 3 có bản mock cho 8 use case | Triển khai theo đặc tả Giai đoạn 3 bằng quy trình Điều phối, Coding, Review. Lint toàn repo, typecheck, 24 unit test, build đều xanh; nghiệm thu HTTP 31/31 ca, gồm toàn bộ bảng ca kiểm thử xuyên vai trò của đặc tả. Còn nối API thật và xác nhận các điểm trong [bảng đối chiếu](./agent-history/phase-3-doi-chieu-dac-ta.md). |
+| 2026-12-14 | Phase 1–6 có adapter API thật | Nhánh `feat/25-backend-integration`: nền HTTP client, phiên cookie HttpOnly phía server, nhiều role, và adapter cho management, registration, attendance, outcomes, reports/XML. Lint, typecheck, 187 test, build đều xanh. Nghiệm thu end-to-end 12/12 bước với backend chạy trên máy, gồm bản production build và chế độ mock. Chi tiết ở [lịch sử](./agent-history/lich-su-trien-khai.md#2026-12-14--tích-hợp-backend-thật). Còn review nhánh, nghiệm thu trên bản deploy và đánh dấu checklist. |
 | 2026-12-07 | Phase 2 có bản mock cho 11 use case | Đã triển khai thiết kế Admin và chi tiết sự kiện dùng chung với Organiser. Typecheck, build và kiểm tra HTTP các luồng chính đã qua. Còn đối chiếu API, kiểm tra viewport trên trình duyệt và nghiệm thu tích hợp với các luồng đăng ký. |

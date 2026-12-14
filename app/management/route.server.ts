@@ -1,6 +1,6 @@
 import { data, redirect } from "react-router";
-import { requireRole } from "../auth/mock-auth.server";
-import { ManagementError, type Status } from "./contracts";
+import { requireRole } from "../auth/session.server";
+import { ManagementError, type ExecuteResult, type Status } from "./contracts";
 import { managementGateway } from "./gateway.server";
 
 export const noStore = () => ({ "Cache-Control": "no-store" });
@@ -36,6 +36,28 @@ export async function mutate<T>(work: () => Promise<T>) {
     }
     throw error;
   }
+}
+
+// A tab region keeps its own error message; redirects (e.g. an expired session) and 403 leave the region.
+export async function loadRegion<T>(work: Promise<T>) {
+  try {
+    return { value: await work, error: null };
+  } catch (error) {
+    if (!(error instanceof ManagementError) || error.status === 403) throw error;
+    return { value: null, error: error.message };
+  }
+}
+
+// FR-OR-04 bước 4, FR-OR-05, A4, BR-08: the activation code is shown once, with how to use it.
+export function assignMessage(email: string, result: ExecuteResult) {
+  if (!result.activationCode) return "Đã cập nhật sự kiện.";
+  return [
+    `${result.accountCreated ? "Đã tạo tài khoản chưa kích hoạt và phân công" : "Đã phân công"} ${email}.`,
+    `Mã kích hoạt: ${result.activationCode}.`,
+    `Báo người này vào trang Đăng ký, nhập đúng email ${email} và mã trên để kích hoạt tài khoản.`,
+    result.accountCreated ? "" : "Mã cũ của tài khoản này không còn dùng được.",
+    "Mã chỉ hiển thị một lần. Nếu người này làm mất mã, hãy gỡ rồi gán lại để nhận mã mới.",
+  ].filter(Boolean).join(" ");
 }
 
 export function formValues(form: FormData) {

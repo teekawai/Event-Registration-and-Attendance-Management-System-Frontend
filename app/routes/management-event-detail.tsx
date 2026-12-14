@@ -1,7 +1,8 @@
 import { redirect } from "react-router";
+import { dataMode } from "../api/config.server";
 import { ManagementError, type Session } from "../management/contracts";
 import { managementGateway } from "../management/gateway.server";
-import { eventListPath, formValues, getManagement, isAdminArea, loadManagement, managementActor, mutate, noStore } from "../management/route.server";
+import { assignMessage, eventListPath, formValues, getManagement, isAdminArea, loadManagement, loadRegion, managementActor, mutate, noStore } from "../management/route.server";
 import type { RegistrationGateway } from "../registration/contracts";
 import { registrationGateway } from "../registration/gateway.server";
 import { loadRegistrationDrawer } from "../registration/drawer.server";
@@ -38,22 +39,15 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
     const outcomes = outcomesGateway(actor, request);
     const session = detail.sessions.find(item => item.id === Number(url.searchParams.get("session"))) ?? detail.sessions[0];
     const [feedback, eligibility] = await Promise.all([
-      tab === "feedback" && session ? outcomeRegion(outcomes.feedback(session.id, url.searchParams)) : undefined,
-      tab === "certificates" ? outcomeRegion(outcomes.eligibility(id, url.searchParams)) : undefined,
+      tab === "feedback" && session ? loadRegion(outcomes.feedback(session.id, url.searchParams)) : undefined,
+      tab === "certificates" ? loadRegion(outcomes.eligibility(id, url.searchParams)) : undefined,
     ]);
     const reports = tab === "reports" ? await loadReport(request, actor, url.searchParams, id) : undefined;
+    // FR-OR-04/05: in API mode the Organiser never sets a password; new accounts get an activation code (BR-07, BR-08).
+    const assignPassword = dataMode() !== "api";
     return { detail, categories, organisers, venues, admin: isAdminArea(url), base: eventListPath(url), canPublish, canComplete, registrations,
-      feedback, feedbackSessionId: session?.id, eligibility, reports };
+      feedback, feedbackSessionId: session?.id, eligibility, reports, assignPassword };
   });
-}
-
-async function outcomeRegion<T>(work: Promise<T>) {
-  try {
-    return { value: await work, error: null };
-  } catch (error) {
-    if (error instanceof ManagementError && error.status === 403) throw error;
-    return { value: null, error: error instanceof ManagementError ? error.message : "Không thể tải dữ liệu." };
-  }
 }
 
 // FR-OR-06/07/08: registrations of one session, its waitlist, and the drawer opened by `reg`.
@@ -107,9 +101,11 @@ export function action({ request, url, params }: Route.ActionArgs) {
       case "deleteSession":
         await gateway.execute({ kind: "deleteSession", id: form.integer("id"), eventId });
         break;
-      case "assign":
-        await gateway.execute({ kind: "assign", eventId, sessionId: form.sessionId, input: form.account() });
-        break;
+      case "assign": {
+        const input = form.account();
+        const result = await gateway.execute({ kind: "assign", eventId, sessionId: form.sessionId, input });
+        return { ok: true, message: assignMessage(input.email, result) };
+      }
       case "unassign":
         await gateway.execute({ kind: "unassign", eventId, sessionId: form.sessionId, id: form.integer("id") });
         break;

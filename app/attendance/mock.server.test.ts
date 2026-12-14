@@ -104,6 +104,15 @@ describe("attendance mock", () => {
     await expect(gateway.summary(session.id)).rejects.toMatchObject({ status: 403 });
   });
 
+  it("counts only seats in use in the Speaker session list (FR-SP-01)", async () => {
+    const session = sessions[0];
+    const summary = await mockAttendance(staff).summary(session.id);
+    expect(summary.waitlisted + summary.cancelled).toBeGreaterThan(0);
+    const [row] = (await mockAttendance(speaker).list()).sessions;
+    expect(row.registrationCount).toBe(summary.attended + summary.confirmed + summary.absent);
+    expect(row.summary).toMatchObject({ confirmed: summary.confirmed });
+  });
+
   it("keeps the summary independent of Staff search and status filters", async () => {
     const session = sessions[0];
     const gateway = mockAttendance(staff);

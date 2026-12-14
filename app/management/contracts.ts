@@ -8,8 +8,10 @@ export const statuses = {
   Cancelled: "Đã hủy",
 } as const;
 export type Status = keyof typeof statuses;
-export type Actor = { email: string; fullName: string; role: Role };
-export type User = Actor & { id: number; phone?: string; organization?: string; createdAt: string };
+// `role` is the role used in the current area. `roles` lists every role of the account (A1, FR-CM-05);
+// mock records omit it and have exactly `role`.
+export type Actor = { email: string; fullName: string; role: Role; roles?: Role[]; id?: number };
+export type User = Actor & { id: number; phone?: string; organization?: string; createdAt: string; isActivated?: boolean };
 export type Category = { id: number; name: string; description: string; eventCount: number };
 export type Venue = { id: number; name: string; address: string; capacity: number };
 export type EventInput = {
@@ -28,6 +30,8 @@ export type EventDetail = { event: Event; sessions: Session[]; staff: User[]; hi
 export type AssignedSession = Pick<Session, "id" | "title" | "startAt" | "endAt"> & { eventName: string };
 export type AccountInput = { fullName: string; email: string; password: string; organization: string; phone: string };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
+// `activationCode` is returned once when assigning a not yet activated account (FR-OR-04/05, BR-08).
+export type ExecuteResult = { id?: number; accountCreated?: boolean; activationCode?: string | null };
 
 export type Command =
   | { kind: "createOrganiser"; input: AccountInput }
@@ -49,12 +53,27 @@ export interface ManagementGateway {
   organiserOptions(): Promise<User[]>;
   eventDetail(id: number): Promise<EventDetail>;
   assignedSessions(): Promise<AssignedSession[]>;
-  execute(command: Command): Promise<{ id?: number }>;
+  execute(command: Command): Promise<ExecuteResult>;
 }
 
+// ProblemDetails body returned by the API (api-contract.md mục 1.4). `XML_INVALID` adds `stage` and `xmlErrors`.
+export type Problem = {
+  status?: number;
+  title?: string;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string[]> | null;
+  traceId?: string;
+  stage?: "Schema" | "Business";
+  xmlErrors?: { line: number; column: number; row: number; field: string | null; message: string }[];
+};
+
 export class ManagementError extends Error {
-  // `code` carries the machine-readable API error code, e.g. ALREADY_REGISTERED.
-  constructor(public status: number, message: string, public fields: Record<string, string> = {}, public code?: string) {
+  // `code` carries the machine-readable API error code, e.g. ALREADY_REGISTERED; `problem` keeps the API body.
+  constructor(
+    public status: number, message: string, public fields: Record<string, string> = {}, public code?: string,
+    public problem?: Problem,
+  ) {
     super(message);
   }
 }

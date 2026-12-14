@@ -1,5 +1,5 @@
 import { data, isRouteErrorResponse, Link } from "react-router";
-import { currentSession, requireRole } from "../auth/mock-auth.server";
+import { currentSession, requireRole, rolesOf } from "../auth/session.server";
 import CertificateMain from "../components/outcomes/CertificateMain";
 import RouteError from "../components/sharedcomponents/RouteError";
 import { ManagementError } from "../management/contracts";
@@ -19,12 +19,12 @@ export async function loader({ request, url, params }: Route.LoaderArgs) {
     const certificate = await outcomesGateway(actor, request).certificate(
       Number(params.certificateId),
     );
-    const back =
-      actor.role === "Participant"
-        ? "/me/certificates"
-        : actor.role === "Admin"
-          ? "/admin/events"
-          : "/organiser/events";
+    const roles = rolesOf(actor);
+    const back = roles.includes("Admin")
+      ? "/admin/events"
+      : roles.includes("Organiser")
+        ? "/organiser/events"
+        : "/me/certificates";
     return { certificate, back };
   } catch (error) {
     if (error instanceof ManagementError)

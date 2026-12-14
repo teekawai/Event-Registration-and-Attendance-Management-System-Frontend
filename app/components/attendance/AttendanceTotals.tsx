@@ -1,33 +1,36 @@
-import type { AttendanceSummary } from "../../attendance/contracts";
+import type { AttendanceCounts, AttendanceSummary } from "../../attendance/contracts";
 
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export default function AttendanceTotals({
-  summary,
-  compact,
-}: {
-  summary: AttendanceSummary;
-  compact?: boolean;
-}) {
+export default function AttendanceTotals(
+  props:
+    { summary: AttendanceSummary; compact?: false } | { summary: AttendanceCounts; compact: true },
+) {
+  const { summary } = props;
   const counts = [
     ["Có mặt", summary.attended, "Attended"],
     ["Vắng", summary.absent, "Absent"],
     ["Chưa điểm danh", summary.confirmed, "Confirmed"],
-    ...(compact
+    ...(props.compact
       ? []
       : [
-          ["Sức chứa", summary.capacity, ""],
-          ["Đang chờ", summary.waitlisted, "Waitlisted"],
-          ["Đã hủy", summary.cancelled, "Cancelled"],
+          ["Sức chứa", props.summary.capacity, ""],
+          ["Đang chờ", props.summary.waitlisted, "Waitlisted"],
+          ["Đã hủy", props.summary.cancelled, "Cancelled"],
           [
             "Tỷ lệ có mặt",
-            summary.attendanceRate === null ? "–" : percent.format(summary.attendanceRate) + "%",
+            props.summary.attendanceRate === null
+              ? "–"
+              : percent.format(props.summary.attendanceRate) + "%",
             "",
           ],
         ]),
   ];
   return (
-    <dl className={"at-totals" + (compact ? " at-compact" : "")} aria-label="Tổng hợp điểm danh">
+    <dl
+      className={"at-totals" + (props.compact ? " at-compact" : "")}
+      aria-label="Tổng hợp điểm danh"
+    >
       {counts.map(([label, value, status]) => (
         <div key={label} className={"at-stat at-" + status}>
           <dt>{label}</dt>

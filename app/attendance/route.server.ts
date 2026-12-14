@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { requireRole } from "../auth/mock-auth.server";
+import { requireRole } from "../auth/session.server";
 import { ManagementError } from "../management/contracts";
 import type { AttendanceRole } from "./contracts";
 import { attendanceGateway } from "./gateway.server";
@@ -29,6 +29,8 @@ export async function attendanceRegion<T>(work: Promise<T>, home: string) {
   try {
     return { value: await work, failed: false as const };
   } catch (error) {
+    // Redirects (e.g. the session could not be refreshed) must reach the router.
+    if (error instanceof Response) throw error;
     if (error instanceof ManagementError && (error.status === 403 || error.status === 404)) {
       return attendanceReadError(error, home);
     }

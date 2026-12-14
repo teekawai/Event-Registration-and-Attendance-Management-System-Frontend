@@ -1,4 +1,4 @@
-import { requireRole } from "../auth/mock-auth.server";
+import { requireRole } from "../auth/session.server";
 import MyCertificatesMain from "../components/outcomes/MyCertificatesMain";
 import RouteError from "../components/sharedcomponents/RouteError";
 import { loadManagement, noStore } from "../management/route.server";

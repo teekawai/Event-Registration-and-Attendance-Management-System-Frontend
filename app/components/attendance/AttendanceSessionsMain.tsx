@@ -51,7 +51,7 @@ export default function AttendanceSessionsMain({
                     {session.venueName}
                   </p>
                   {staff ? (
-                    <AttendanceTotals summary={session.summary} compact />
+                    session.summary && <AttendanceTotals summary={session.summary} compact />
                   ) : (
                     <p>{session.registrationCount} lượt đăng ký</p>
                   )}

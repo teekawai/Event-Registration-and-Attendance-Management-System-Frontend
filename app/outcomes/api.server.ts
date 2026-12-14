@@ -35,11 +35,27 @@ type CertificateDto = MyCertificateDto & {
   eventEndAt: string;
 };
 
-function pick(query: URLSearchParams, keys: string[]) {
+// Values the API would reject with 400 are dropped, so the default applies (api-contract.md mục 1.5):
+// `rating` is 1–5 (FR-OR-15), `eligible` is true or false (FR-OR-10), `q` is at most 200 characters,
+// `sort` is one allowed field with an optional leading `-`, `page` ≥ 1 and `pageSize` 1–100.
+const validators: Record<string, (value: string) => string | undefined> = {
+  rating: (value) => (/^[1-5]$/.test(value) ? value : undefined),
+  eligible: (value) => (value === "true" || value === "false" ? value : undefined),
+  q: (value) => value.slice(0, 200),
+};
+
+function pick(query: URLSearchParams, filters: string[], sorts: string[]) {
   const params = new URLSearchParams();
-  for (const key of keys) {
-    const value = query.get(key);
+  for (const key of filters) {
+    const raw = query.get(key)?.trim();
+    const value = raw ? validators[key](raw) : undefined;
     if (value) params.set(key, value);
+  }
+  const sort = query.get("sort");
+  if (sort && sorts.includes(sort.replace(/^-/, ""))) params.set("sort", sort);
+  for (const key of ["page", "pageSize"]) {
+    const value = Number(query.get(key));
+    if (Number.isInteger(value) && value >= 1) params.set(key, String(Math.min(value, 100)));
   }
   return params;
 }
@@ -56,7 +72,7 @@ export function apiOutcomes(): OutcomesGateway {
     },
     async feedback(sessionId, query) {
       const dto = await api<FeedbacksDto>(`/sessions/${sessionId}/feedbacks`, {
-        query: pick(query, ["rating", "sort", "page", "pageSize"]),
+        query: pick(query, ["rating"], ["createdAt", "rating"]),
       });
       return {
         // Average and count cover the whole session, not the filter (FR-OR-15).
@@ -74,7 +90,7 @@ export function apiOutcomes(): OutcomesGateway {
     },
     async eligibility(eventId, query) {
       const dto = await api<EligibilityDto>(`/events/${eventId}/certificates/eligibility`, {
-        query: pick(query, ["eligible", "q", "sort", "page", "pageSize"]),
+        query: pick(query, ["eligible", "q"], ["fullName"]),
       });
       return {
         completed: dto.eventStatus === "Completed",

@@ -110,6 +110,35 @@ describe("apiOutcomes", () => {
     });
   });
 
+  it("forwards only valid feedback filters, sorts and paging (FR-OR-15)", async () => {
+    fetchMock.mockImplementation(async () => json({ items: [], page: 1, pageSize: 10 }));
+    const feedback = (search: string) =>
+      signedIn(() => apiOutcomes().feedback(11, new URLSearchParams(search)));
+    await feedback("rating=9&sort=comment&page=0&pageSize=abc");
+    await feedback("rating=2.5&sort=-participantName&page=-1&pageSize=0");
+    await feedback("rating=5&sort=-createdAt&page=2&pageSize=500");
+    await feedback("rating=1&sort=rating");
+    expect(call(0).url).toBe("http://api.test/api/sessions/11/feedbacks");
+    expect(call(1).url).toBe("http://api.test/api/sessions/11/feedbacks");
+    expect(call(2).url).toBe(
+      "http://api.test/api/sessions/11/feedbacks?rating=5&sort=-createdAt&page=2&pageSize=100",
+    );
+    expect(call(3).url).toBe("http://api.test/api/sessions/11/feedbacks?rating=1&sort=rating");
+  });
+
+  it("forwards only valid eligibility filters, sorts and paging (FR-OR-10)", async () => {
+    fetchMock.mockImplementation(async () => json({ items: [], page: 1, pageSize: 10 }));
+    const eligibility = (search: string) =>
+      signedIn(() => apiOutcomes().eligibility(5, new URLSearchParams(search)));
+    const base = "http://api.test/api/events/5/certificates/eligibility";
+    await eligibility("eligible=yes&q=%20%20&sort=email&pageSize=1000x");
+    await eligibility("eligible=false&q=%20an%20&sort=-fullName&page=3&pageSize=250");
+    await eligibility("q=" + "a".repeat(300));
+    expect(call(0).url).toBe(base);
+    expect(call(1).url).toBe(`${base}?eligible=false&q=an&sort=-fullName&page=3&pageSize=100`);
+    expect(call(2).url).toBe(`${base}?q=${"a".repeat(200)}`);
+  });
+
   it("sends feedback and keeps the conflict code", async () => {
     fetchMock.mockResolvedValueOnce(problem(409, "CONFLICT", "Bạn đã đánh giá phiên này."));
     await expect(

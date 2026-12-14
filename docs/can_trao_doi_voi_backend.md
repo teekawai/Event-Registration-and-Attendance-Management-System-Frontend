@@ -1,6 +1,18 @@
 # Các điểm cần thống nhất với backend
 
-Frontend hiện chạy bằng adapter mock với cùng dữ liệu đăng ký của Phase 3. Các mục bên dưới đang chờ xác nhận trước khi nối API thật.
+Từ 14/12/2026, frontend có adapter API thật cho cả sáu giai đoạn, chọn bằng `SEVENT_DATA_MODE`. Các bảng Phase 4–6 bên dưới ghi giả định của bản mock lúc viết; nhiều mục đã được trả lời trong `doc/` của repo Backend. Các điểm còn mở khi nối API nằm ở [mục Tích hợp API thật](#tích-hợp-api-thật).
+
+## Tích hợp API thật
+
+| Nội dung | Nguồn | Frontend đang xử lý |
+| --- | --- | --- |
+| **Đã chốt: sửa nhầm vắng.** Dùng check-in #41 kèm `note` bắt buộc, không áp cửa sổ giờ, khóa khi sự kiện `Completed`. | BR-30, FR-ST-03 luồng 3d | Adapter gửi `note` cho lượt `Absent`. |
+| **Đã chốt: điều kiện chứng nhận.** Không còn ngưỡng tỷ lệ; đủ điều kiện khi có ít nhất một lượt `Attended` và sự kiện `Completed`. | BR-12, BR-33, BR-34 | UI chỉ đọc cờ `eligible`; mock đã sửa theo BR-34. |
+| **#16 bỏ qua `organiserId` khi người gọi là Organiser** và trả thêm sự kiện công khai của người khác, nên không lấy được riêng sự kiện của mình. | FR-AD-07; chú thích `EventQuery.OrganiserId` trong code Backend | Khu Organiser đọc tối đa 20 trang (100 sự kiện mỗi trang) rồi lọc theo chủ sự kiện. Đề nghị backend có tham số lọc sự kiện của chính Organiser. |
+| **#33 trả `[]` cả khi Staff đã được gán sự kiện nhưng sự kiện chưa có phiên.** | FR-ST-01 luồng 2a | Màn hình hiện "Bạn chưa được gán vào sự kiện nào" theo FR-ST-01. Mục `hasAssignment` ở Phase 4 vẫn còn mở. |
+| **Role trong access token có thể cũ tới 15 phút** sau khi người dùng được gán Staff/Speaker: `/auth/me` đọc role từ DB, còn `[Authorize(Roles)]` đọc claim của token. | BR-03; `AuthService.GetMeAsync` và các controller dùng `[Authorize(Roles = …)]` trong code Backend | Menu có thể hiện mục Staff/Speaker trước khi API cho phép; #33/#34 trả 403 thì trang chuyển `/403`. Cần backend xác nhận cách làm mới quyền. |
+| **#17 chỉ trả tên diễn giả** (`speakers` là mảng chuỗi), trong khi tiêu chí chấp nhận của FR-OR-05 yêu cầu trang chi tiết sự kiện công khai hiện tên và đơn vị của Speaker. | FR-OR-05 tiêu chí chấp nhận, FR-PA-03 mẫu JSON #17; `EventSessionDto` | Trang công khai chỉ hiện tên diễn giả, nên chưa đạt tiêu chí này. Đề nghị backend trả thêm đơn vị trong `speakers` của #17. |
+| **#35 không trả tên phiên**, #46 không có tổng số phiên. | `RegistrationResultDto`, `EligibilityItemDto` | Đăng ký gọi thêm #39 để lấy tên phiên; cột "Phiên có mặt" chỉ hiện số phiên có mặt. |
 
 ## Phase 4 · Điểm danh và theo dõi người tham dự
 
@@ -38,4 +50,4 @@ Nguồn đối chiếu gồm [thiết kế Phase 5](./interfaces-design/SEvent-G
 | **Quy tắc nhập và khóa giao dịch (#51, BR-52–56).** Chốt ngưỡng sức chứa, trùng lịch, quy tắc nhập sau hạn đăng ký/giờ phiên, cấp mã và thời điểm nhập; cách xử lý mất kết nối và hai tệp nhập đồng thời. | Mock kiểm tra hết dữ liệu trước khi ghi, phát hiện trùng trong tệp và dữ liệu hiện hữu, chặn trùng lịch và quá sức chứa Confirmed. Ghi theo trạng thái trong tệp, sinh mã mới và ghi `XmlImport`. Khung thời gian nhập hiện dựa vào trạng thái Published/RegistrationClosed. Backend cần giao dịch và ràng buộc nhất quán. |
 | **Onboarding Participant nhập từ XML.** Chốt gửi lời mời, đặt mật khẩu và cập nhật hồ sơ của tài khoản đã có. | Mock tạo tài khoản mới không có mật khẩu đăng nhập và giữ hồ sơ tài khoản đã tồn tại. Khi mất phản hồi, UI yêu cầu tải lại danh sách để kiểm tra trước khi nhập lại. |
 
-Adapter mock nằm tại `app/reports/gateway.server.ts`. Đối chiếu [thiết kế Phase 6](./interfaces-design/SEvent-Giai-doan-6-Thong-ke-bao-cao-va-XML.docx) trước khi ánh xạ API thật.
+Adapter mock nằm tại `app/reports/mock.server.ts`, adapter API tại `app/reports/api.server.ts`; factory `app/reports/gateway.server.ts` chọn theo `SEVENT_DATA_MODE`. Đối chiếu [thiết kế Phase 6](./interfaces-design/SEvent-Giai-doan-6-Thong-ke-bao-cao-va-XML.docx) trước khi ánh xạ API thật.

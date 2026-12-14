@@ -149,17 +149,24 @@ function snapshot(filter: ReportFilter) {
   const groups: ReportGroup[] = [...grouped.values()]
     .sort(
       filter.groupBy === "session"
-        ? (a, b) =>
-            Date.parse(a.startAt ?? "") - Date.parse(b.startAt ?? "") || a.id - b.id
+        ? (a, b) => Date.parse(a.startAt ?? "") - Date.parse(b.startAt ?? "") || a.id - b.id
         : (a, b) => a.label.localeCompare(b.label, "vi") || a.id - b.id,
     )
-    .map(({ counts, capacity: groupCapacity, ratings: groupRatings, startAt: _startAt, ...group }) => ({
-      ...group,
-      ...counts,
-      capacity: groupCapacity,
-      ...rates(counts, groupCapacity, groupRatings),
-      certificatesIssued: filter.groupBy === "session" ? null : 0,
-    }));
+    .map(
+      ({
+        counts,
+        capacity: groupCapacity,
+        ratings: groupRatings,
+        startAt: _startAt,
+        ...group
+      }) => ({
+        ...group,
+        ...counts,
+        capacity: groupCapacity,
+        ...rates(counts, groupCapacity, groupRatings),
+        certificatesIssued: filter.groupBy === "session" ? null : 0,
+      }),
+    );
   const report: MockReport = {
     kpis: {
       totalRegistrations: totals.total,

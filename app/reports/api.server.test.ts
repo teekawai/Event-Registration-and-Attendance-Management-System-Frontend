@@ -246,7 +246,12 @@ describe("apiReporting", () => {
   it("maps VALIDATION_FAILED on the file field to a whole-file Schema error", async () => {
     fetchMock.mockResolvedValue(
       json(
-        { status: 400, code: "VALIDATION_FAILED", title: "Dữ liệu không hợp lệ.", errors: { file: ["Thiếu tệp."] } },
+        {
+          status: 400,
+          code: "VALIDATION_FAILED",
+          title: "Dữ liệu không hợp lệ.",
+          errors: { file: ["Thiếu tệp."] },
+        },
         400,
         "application/problem+json",
       ),
@@ -260,7 +265,12 @@ describe("apiReporting", () => {
   it("lets other VALIDATION_FAILED errors and lost connections reach the route", async () => {
     fetchMock.mockResolvedValueOnce(
       json(
-        { status: 400, code: "VALIDATION_FAILED", title: "Dữ liệu không hợp lệ.", errors: { other: ["x"] } },
+        {
+          status: 400,
+          code: "VALIDATION_FAILED",
+          title: "Dữ liệu không hợp lệ.",
+          errors: { other: ["x"] },
+        },
         400,
         "application/problem+json",
       ),
@@ -279,7 +289,12 @@ describe("apiReporting", () => {
   it("propagates the sign-in redirect of an expired session out of the import", async () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     const state = newRequestState(
-      { accessToken: "a", accessTokenExpiresAt: past, refreshToken: "r", refreshTokenExpiresAt: past },
+      {
+        accessToken: "a",
+        accessTokenExpiresAt: past,
+        refreshToken: "r",
+        refreshTokenExpiresAt: past,
+      },
       false,
       "/organiser/events/5",
     );

@@ -1,5 +1,7 @@
 import { attendanceContext, noStore } from "../attendance/route.server";
 import AttendanceSessionsMain from "../components/attendance/AttendanceSessionsMain";
+import RouteError from "../components/sharedcomponents/RouteError";
+import { loadManagement } from "../management/route.server";
 import type { Route } from "./+types/attendance-sessions";
 
 export const headers = noStore;
@@ -7,15 +9,26 @@ export const meta = ({ loaderData }: Route.MetaArgs) => [
   { title: (loaderData?.role === "Staff" ? "Phiên điểm danh" : "Phiên của tôi") + " | SEvent" },
 ];
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  const { role, home, gateway } = await attendanceContext(request, url);
-  return {
-    role,
-    home,
-    ...(await gateway.list()),
-    now: Date.now(),
-    denied: url.searchParams.get("access") === "denied",
-  };
+// #33/#34 can answer 403, 500 or 503: 403 goes to /403, the rest keeps the layout with a message.
+export function loader({ request, url }: Route.LoaderArgs) {
+  return loadManagement(async () => {
+    const { role, home, gateway } = await attendanceContext(request, url);
+    return {
+      role,
+      home,
+      ...(await gateway.list()),
+      now: Date.now(),
+      denied: url.searchParams.get("access") === "denied",
+    };
+  });
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return (
+    <div className="mg-card">
+      <RouteError error={error} />
+    </div>
+  );
 }
 
 export default function AttendanceSessions({ loaderData }: Route.ComponentProps) {

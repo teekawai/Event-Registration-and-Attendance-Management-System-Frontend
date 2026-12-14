@@ -65,6 +65,18 @@ export async function action({ request, url, params }: Route.ActionArgs) {
   } catch (error) {
     if (!(error instanceof ManagementError)) throw error;
     if (error.status === 403) return redirect(home + "?access=denied");
+    // A timeout or lost connection on a write: the API may have applied it (guide, section 3).
+    if (error.code === "NETWORK_ERROR")
+      return data(
+        {
+          ok: false,
+          uncertain: true,
+          status: error.status,
+          code: error.code,
+          message: "Chưa xác định được kết quả. Làm mới dữ liệu trước khi gửi lại.",
+        },
+        { status: error.status },
+      );
     return data(
       {
         ok: false,

@@ -93,12 +93,8 @@ export function mockAttendance(actor: Actor, clock = Date.now): AttendanceGatewa
           return {
             ...sessionDto(session, event),
             summary,
-            registrationCount:
-              summary.attended +
-              summary.confirmed +
-              summary.absent +
-              summary.waitlisted +
-              summary.cancelled,
+            // FR-SP-01 (#34): seats in use only, without Waitlisted and Cancelled.
+            registrationCount: summary.attended + summary.confirmed + summary.absent,
           };
         }),
       };

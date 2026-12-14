@@ -21,9 +21,11 @@ export type AttendanceSession = {
   startAt: string;
   endAt: string;
 };
+// Counts of the session card (FR-ST-01); Speaker rows carry none (FR-SP-01).
+export type AttendanceCounts = Pick<AttendanceSummary, "attended" | "absent" | "confirmed">;
 export type AttendanceList = {
   hasAssignment: boolean;
-  sessions: (AttendanceSession & { summary: AttendanceSummary; registrationCount: number })[];
+  sessions: (AttendanceSession & { summary: AttendanceCounts | null; registrationCount: number })[];
 };
 export type CheckInResult = { fullName: string; checkInAt: string; alreadyAttended: boolean };
 

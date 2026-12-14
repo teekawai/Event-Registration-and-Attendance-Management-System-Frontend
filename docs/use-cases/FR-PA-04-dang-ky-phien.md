@@ -5,7 +5,7 @@
   - Đăng nhập Participant.
   - Sự kiện `Published`, chưa quá hạn đăng ký, phiên chưa bắt đầu.
 - **Quy tắc liên quan:** [BR-22](../01-business-rules.md), [BR-23](../01-business-rules.md), [BR-24](../01-business-rules.md), [BR-26](../01-business-rules.md), [BR-27](../01-business-rules.md)
-- **Quyền:** Participant. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Participant. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Participant bấm "Đăng ký" ở 1 phiên trên trang chi tiết sự kiện.
@@ -31,6 +31,27 @@
 ## API
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #35 `POST /sessions/{sessionId}/registrations`
+
+### Mẫu JSON
+#35 `POST /sessions/12/registrations` (Participant), không có body. Response `201`, header `Location: /api/registrations/345`:
+```json
+{ "id": 345, "code": "K7M2QX9A", "sessionId": 12, "status": "Confirmed", "waitlistPosition": null, "registeredAt": "2026-12-10T02:15:00+00:00" }
+```
+Hết chỗ: `"status": "Waitlisted", "waitlistPosition": 3`.
+
+Lỗi `409 SCHEDULE_CONFLICT`:
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Trùng giờ với phiên \"Khai mạc\" bạn đã đăng ký.",
+  "status": 409,
+  "instance": "/api/sessions/13/registrations",
+  "code": "SCHEDULE_CONFLICT",
+  "errors": null,
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}
+```
+Phiên không tồn tại → `404`.
 
 ## Tiêu chí chấp nhận
 - [ ] Given phiên còn 1 chỗ, When 2 người đăng ký cùng lúc, Then đúng 1 người `Confirmed`, người kia `Waitlisted` số 1

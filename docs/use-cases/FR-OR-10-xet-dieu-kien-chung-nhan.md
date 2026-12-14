@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này. Xem được ở mọi trạng thái; chỉ `Completed` mới có người đủ điều kiện.
 - **Quy tắc liên quan:** [BR-34](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab Chứng nhận.
@@ -27,6 +27,27 @@
 ## API
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #46 `GET /events/{eventId}/certificates/eligibility`
+
+### Mẫu JSON
+#46 `GET /events/5/certificates/eligibility?eligible=true&q=an&sort=fullName&page=1&pageSize=10` (Organiser chủ sự kiện, Admin). `eligibleCount`, `issuedCount` tính trên cả sự kiện, không theo bộ lọc. Sự kiện chưa `Completed` thì mọi dòng `eligible = false` và `eligibleCount = 0`.
+
+Response `200`:
+```json
+{
+  "eventId": 5,
+  "eventStatus": "Completed",
+  "eligibleCount": 120,
+  "issuedCount": 0,
+  "items": [
+    { "participantId": 12, "fullName": "Nguyễn Văn An", "email": "an.nguyen@example.com", "attendedSessions": 2, "eligible": true, "certificateId": null, "issuedAt": null }
+  ],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+Lỗi: sự kiện của Organiser khác → `403`; không tồn tại → `404`.
 
 ## Tiêu chí chấp nhận
 - [ ] Given người có 0 lượt `Attended` trong sự kiện `Completed`, Then chưa đủ điều kiện

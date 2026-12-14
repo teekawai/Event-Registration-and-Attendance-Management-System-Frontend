@@ -3,7 +3,7 @@ import { createCookie, redirect } from "react-router";
 import { roleHome, type Role } from "./auth";
 
 type User = { email: string; fullName: string; role: Role };
-type Account = User & { salt: string; passwordHash: Buffer; phone?: string; organization?: string; id: number; createdAt: string };
+type Account = User & { salt: string; passwordHash: Buffer | null; phone?: string; organization?: string; id: number; createdAt: string };
 type Session = { user: User; accessUntil: number; refreshUntil: number };
 
 const minute = 60_000;
@@ -46,6 +46,22 @@ export function mockAccounts() {
 // Seeded demo accounts are created lazily, so their emails stay reserved before seeding.
 const reservedEmail = /^(?:admin|organiser[1-3]|participant[12])@sevent\.local$/;
 
+export function createImportedParticipants(profiles: { email: string; fullName: string; phone?: string }[]) {
+  if (!profiles.length) return [];
+  const emails = new Set(profiles.map(profile => profile.email));
+  if (!mockEnabled() || emails.size !== profiles.length ||
+    profiles.some(profile => reservedEmail.test(profile.email) || accounts.has(profile.email))) {
+    throw new Error("Invalid mock import account batch");
+  }
+  // Imported accounts have no password until an onboarding flow is defined by the backend.
+  const createdAt = new Date().toISOString();
+  return profiles.map(profile => {
+    const account: Account = { ...profile, id: nextAccountId++, createdAt, role: "Participant", salt: "", passwordHash: null };
+    accounts.set(account.email, account);
+    return publicAccount(account);
+  });
+}
+
 export function createMockAccount(user: User, password: string, phone?: string, organization?: string) {
   if (!mockEnabled()) throw new Error("Mock authentication is disabled");
   if (reservedEmail.test(user.email) || accounts.has(user.email)) return null;
@@ -82,7 +98,7 @@ export function authenticate(email: string, password: string): User | null {
   if (/^participant[12]@sevent\.local$/.test(email)) seedMockParticipants();
 
   const account = accounts.get(email);
-  if (!account || !timingSafeEqual(scryptSync(password, account.salt, 64), account.passwordHash)) {
+  if (!account?.passwordHash || !timingSafeEqual(scryptSync(password, account.salt, 64), account.passwordHash)) {
     return null;
   }
   return { email: account.email, fullName: account.fullName, role: account.role };

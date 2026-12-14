@@ -43,12 +43,19 @@ Tài liệu này ghi lại các thay đổi đã thực hiện và kết quả k
 - Lint, typecheck, build và 33 test đã qua. Kiểm tra HTTP xác nhận gửi một lần, Speaker ẩn danh, cấp toàn sự kiện và từ chối mở chứng nhận của người khác. Còn kiểm tra trực quan bản in và mobile trên trình duyệt.
 - [Trao đổi với backend](../can_trao_doi_voi_backend.md) ghi giả định mock và các câu hỏi về ngưỡng đủ điều kiện, mất kết nối khi gửi đánh giá và dữ liệu bản in.
 
+## 2026-12-13 · Phase 6
+
+- Triển khai `/admin/dashboard` và tab Thống kê của sự kiện. Bảng, KPI, biểu đồ, chi tiết và file CSV/XML dùng cùng phạm vi và bộ lọc. CSV ghi BOM UTF-8.
+- Tab XML của Admin và Organiser tải XSD, xuất đăng ký đủ năm trạng thái và nhập XML. Mock dùng parser từ chối DTD, tách kiểm tra cấu trúc và nghiệp vụ, dùng chung kho đăng ký với các giai đoạn trước.
+- [Gateway báo cáo](../../app/reports/gateway.server.ts) cô lập dữ liệu và quyền theo sự kiện. [Trao đổi với backend](../can_trao_doi_voi_backend.md) ghi rõ các giả định về KPI, schema, quy tắc nhập và onboarding.
+- Lint, typecheck, build và 38 test đã qua. Kiểm tra HTTP xác nhận phân quyền, chi tiết, BOM CSV và số liệu tăng sau khi nhập. XML sự kiện rỗng và có đăng ký đều hợp lệ với XSD mock qua trình kiểm tra .NET. Còn đối chiếu dữ liệu và schema thật, giao diện mobile và mở CSV trong Excel.
+
 ## Chạy thử và tiếp tục
 
 - Chạy `npm run dev`, mở `/login`. Admin dùng `admin@sevent.local` với mật khẩu `admin`. Organiser mẫu dùng `organiser1@sevent.local` với mật khẩu `organiser123`. Participant mẫu dùng `participant1@sevent.local` hoặc `participant2@sevent.local` với mật khẩu `participant123`. Dữ liệu mock nằm trong bộ nhớ và mất khi khởi động lại máy chủ.
 - Khi có đặc tả API, triển khai adapter phía máy chủ theo `ManagementGateway` và `RegistrationGateway`, đổi factory và ánh xạ kiểu dữ liệu, phân trang, lỗi theo trường và mã lỗi. Tích hợp xác thực thật qua lớp phiên riêng.
 - Để thử Phase 4, công bố một sự kiện có phiên bắt đầu trong vài phút tới, đặt hạn đăng ký trước giờ bắt đầu và sau giờ hiện tại. Gán Staff theo sự kiện và Speaker theo phiên. Participant đăng ký trước để lấy mã check-in.
 - Để thử Phase 5, đăng nhập Participant mẫu `participant1@sevent.local` để đánh giá lượt đã có mặt. Admin mở sự kiện “Hội thảo chuyển đổi số” để cấp chứng nhận, rồi Participant xem tại mục Chứng nhận của tôi.
-- Phase 6 tiếp tục với KPI, báo cáo và nhập/xuất XML.
+- Để thử Phase 6, Admin mở Thống kê hoặc mở một sự kiện đã công bố rồi chọn tab XML. Có thể mở rộng khoảng ngày để xem các phiên trong tương lai. Khi có contract backend, thay adapter mock và nghiệm thu lại dữ liệu, quyền, tệp xuất và báo lỗi nhập.
 
 Khi bàn giao lần tiếp theo, thêm mục theo ngày hoặc giai đoạn, ghi rõ thay đổi, kết quả kiểm tra và phần đang chờ. Cập nhật checklist trong kế hoạch khi use case đạt tiêu chí nghiệm thu.

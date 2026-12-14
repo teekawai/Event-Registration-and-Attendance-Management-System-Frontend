@@ -8,6 +8,8 @@ export default [
   ]),
   route("logout", "routes/logout.tsx"),
   route("403", "routes/forbidden.tsx"),
+  route("report-files/:kind", "routes/report-download.tsx"),
+  route("report-import/:eventId", "routes/report-import.tsx"),
   route("admin", "layouts/admin_layout.tsx", [
     route("events", "routes/management-events.tsx", { id: "admin-events" }),
     route("events/new", "routes/management-event-new.tsx"),

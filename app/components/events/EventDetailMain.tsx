@@ -4,6 +4,8 @@ import { displayDate, localDateTime, statuses, type Session, type Status, type U
 import EventFields from "./EventFields";
 import RegistrationsTab from "./RegistrationsTab";
 import { EligibilityTab, FeedbackTab, OutcomeError } from "../outcomes/OutcomeTabs";
+import ReportDashboard from "../reports/ReportDashboard";
+import XmlTab from "../reports/XmlTab";
 import { AccountFields, ActionDialog, Field, PageHeading, SelectField, StatusBadge, Table, TextArea } from "../sharedcomponents/ManagementUI";
 import type { Route } from "../../routes/+types/management-event-detail";
 
@@ -20,7 +22,7 @@ const statusActions: Partial<Record<Status, string>> = {
 };
 
 export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
-  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations, feedback: feedbackRegion, feedbackSessionId, eligibility } = loaderData;
+  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations, feedback: feedbackRegion, feedbackSessionId, eligibility, reports } = loaderData;
   const { event, sessions, staff, history, transitions } = detail;
   const [dialog, setDialog] = useState<Dialog>();
   const [message, setMessage] = useState("");
@@ -30,7 +32,7 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
   const back = base + (filters ? "?" + new URLSearchParams(filters) : "");
   const editable = event.status === "Draft" || event.status === "Published";
   const feedback = { close: () => setDialog(undefined), onSuccess: (text?: string) => setMessage(text ?? "") };
-  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["registrations", "Đăng ký"], ["feedback", "Đánh giá"], ["certificates", "Chứng nhận"], ["history", "Lịch sử trạng thái"]];
+  const tabs = [["info", "Thông tin"], ["sessions", "Phiên"], ["staff", "Staff"], ["registrations", "Đăng ký"], ["feedback", "Đánh giá"], ["certificates", "Chứng nhận"], ["reports", "Thống kê"], ["xml", "XML"], ["history", "Lịch sử trạng thái"]];
   return <>
     <p className="mg-breadcrumb"><Link className="mg-link" to={back}>← Về danh sách sự kiện</Link></p>
     <PageHeading title={event.name} action={editable && <button className="mg-btn mg-primary" type="button" onClick={() => setDialog({ kind: "saveEvent" })}>Chỉnh sửa</button>} />
@@ -52,8 +54,8 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
     <nav className="mg-tabs" aria-label="Chi tiết sự kiện">
       {tabs.map(([key, label]) => {
         const next = new URLSearchParams(search);
-        if (key !== tab && (key === "feedback" || key === "certificates" || tab === "feedback" || tab === "certificates")) {
-          for (const param of ["q", "eligible", "rating", "sort", "page", "pageSize", "session", "view", "reg"]) next.delete(param);
+        if (key !== tab && ["feedback", "certificates", "reports", "xml"].some(item => item === key || item === tab)) {
+          for (const param of ["q", "eligible", "rating", "sort", "page", "pageSize", "session", "view", "reg", "from", "to", "groupBy", "sessionId", "detailGroup", "detailStatus", "detailPage"]) next.delete(param);
         }
         next.set("tab", key);
         return <Link key={key} to={"?" + next} aria-current={tab === key ? "page" : undefined}>{label}</Link>;
@@ -95,6 +97,9 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
       : feedbackRegion?.error ? <OutcomeError message={feedbackRegion.error} /> : <p className="mg-card">Sự kiện chưa có phiên.</p>
     : tab === "certificates" ? eligibility?.value ? <EligibilityTab key={event.id} result={eligibility.value} />
       : <OutcomeError message={eligibility?.error ?? undefined} />
+    : tab === "reports" && reports ? <ReportDashboard key={event.id} screen={reports} event={event}
+      options={sessions.map(item => ({ id: item.id, label: item.title }))} />
+    : tab === "xml" ? <XmlTab key={event.id} event={event} />
     : tab === "history" ? <Table headers={["Thời gian", "Trạng thái trước", "Trạng thái sau", "Người thực hiện", "Lý do"]}>
       {history.map((change, index) => <tr key={index}><td>{displayDate(change.at)}</td><td>{change.from ? <StatusBadge status={change.from} /> : "—"}</td>
         <td><StatusBadge status={change.to} /></td><td>{change.by}</td><td>{change.note || "—"}</td></tr>)}

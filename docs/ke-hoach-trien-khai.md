@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1–5 đã có bản mock cho 36 use case.** Còn bước tích hợp API và nghiệm thu với backend. Giai đoạn 6 chưa triển khai. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](../api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1–6 đã có bản mock cho 42 use case.** Còn bước tích hợp API và nghiệm thu với backend. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là đối chiếu contract xác thực, sự kiện và danh mục khi backend cung cấp, sau đó thay nguồn dữ liệu mock qua adapter.
 
@@ -101,6 +101,8 @@ Chạy `npm run dev`. Participant mẫu `participant1@sevent.local`, `participan
 **Nghiệm thu** · Kiểm tra quyền gửi và xem đánh giá, tính ẩn danh, cấp chứng nhận lặp và in chứng nhận của đúng người nhận.
 
 ## Giai đoạn 6 · Thống kê, báo cáo và nhập/xuất XML
+
+**Đã triển khai ở mức mock** theo [thiết kế Giai đoạn 6](./interfaces-design/SEvent-Giai-doan-6-Thong-ke-bao-cao-va-XML.docx). Dashboard Admin và tab Thống kê dùng chung bộ lọc, KPI, bảng, biểu đồ, chi tiết và xuất CSV/XML. Tab XML xuất đăng ký, tải XSD và nhập hai bước trên cùng kho đăng ký. [Nội dung chờ backend xác nhận](./can_trao_doi_voi_backend.md) gồm định nghĩa tám KPI, XSD thật và chính sách tài khoản được tạo từ XML.
 
 - [ ] **FR-AD-08, FR-OR-16** · Làm dashboard có KPI, bộ lọc, bảng, biểu đồ và xem chi tiết từ số liệu tổng hợp. Dashboard Organiser giới hạn theo sự kiện được giao.
 - [ ] **FR-AD-09, FR-OR-17** · Xuất báo cáo CSV/XML theo bộ lọc đang áp dụng trên dashboard.

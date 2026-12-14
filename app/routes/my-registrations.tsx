@@ -3,6 +3,7 @@ import { requireRole } from "../auth/session.server";
 import { outcomesGateway } from "../outcomes/gateway.server";
 import MyRegistrationsMain from "../components/my-registrations/MyRegistrationsMain";
 import RouteError from "../components/sharedcomponents/RouteError";
+import { ManagementError } from "../management/contracts";
 import { formValues, loadManagement, mutate, noStore } from "../management/route.server";
 import { loadRegistrationDrawer } from "../registration/drawer.server";
 import { registrationGateway } from "../registration/gateway.server";
@@ -10,6 +11,9 @@ import type { Route } from "./+types/my-registrations";
 
 export const headers = noStore;
 export const meta = () => [{ title: "Đăng ký của tôi | SEvent" }];
+
+const uncertainFeedback =
+  "Chưa xác định được kết quả gửi. Kiểm tra lại quyền đánh giá trước khi thử lại.";
 
 export function loader({ request, url }: Route.LoaderArgs) {
   return loadManagement(async () => {
@@ -55,11 +59,21 @@ export async function action({ request, url }: Route.ActionArgs) {
   const form = formValues(payload);
   return mutate(async () => {
     if (form.intent === "feedback") {
-      await outcomesGateway(user, request).sendFeedback(
-        form.integer("id"),
-        form.integer("rating"),
-        String(payload.get("comment") ?? ""),
-      );
+      try {
+        await outcomesGateway(user, request).sendFeedback(
+          form.integer("id"),
+          form.integer("rating"),
+          String(payload.get("comment") ?? ""),
+        );
+      } catch (error) {
+        // A timeout or lost connection: the API may have saved it (BR-31 allows one per registration).
+        if (error instanceof ManagementError && error.code === "NETWORK_ERROR")
+          return data(
+            { ok: false, uncertain: true, status: 503, message: uncertainFeedback },
+            { status: 503 },
+          );
+        throw error;
+      }
       return data({ ok: true, message: "Đã gửi đánh giá." }, { status: 201 });
     }
     await registrationGateway(user, request).cancel(form.integer("id"));
@@ -79,8 +93,10 @@ export async function clientAction({ request, serverAction }: Route.ClientAction
     )
       throw error;
     return {
+      ok: false,
+      uncertain: true,
       status: 503,
-      message: "Chưa xác định được kết quả gửi. Kiểm tra lại quyền đánh giá trước khi thử lại.",
+      message: uncertainFeedback,
     };
   }
 }

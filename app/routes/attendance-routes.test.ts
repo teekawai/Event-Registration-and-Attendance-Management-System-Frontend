@@ -20,15 +20,20 @@ const attendance = {
   checkIn: vi.fn(),
   finalize: vi.fn(),
 };
+const sendFeedback = vi.fn();
+const cancel = vi.fn();
 vi.mock("../auth/session.server", () => ({
   requireRole: vi.fn(async (_request: Request, _url: URL, role: string) =>
     role === "Participant" ? participant : staff,
   ),
 }));
 vi.mock("../attendance/gateway.server", () => ({ attendanceGateway: () => attendance }));
+vi.mock("../outcomes/gateway.server", () => ({ outcomesGateway: () => ({ sendFeedback }) }));
+vi.mock("../registration/gateway.server", () => ({ registrationGateway: () => ({ cancel }) }));
 
 const sessions = await import("./attendance-sessions");
 const detail = await import("./attendance-detail");
+const mine = await import("./my-registrations");
 
 const network = () => new ManagementError(503, "Mất kết nối.", {}, "NETWORK_ERROR");
 function args(path: string, fields?: Record<string, string>, params: object = {}) {
@@ -47,7 +52,7 @@ const thrown = (work: Promise<unknown>) =>
   );
 
 beforeEach(() => {
-  for (const mock of Object.values(attendance)) mock.mockReset();
+  for (const mock of [...Object.values(attendance), sendFeedback, cancel]) mock.mockReset();
 });
 
 describe("attendance sessions loader", () => {
@@ -103,6 +108,23 @@ describe("attendance detail action", () => {
     );
     const result = body(await post({ intent: "check-in", keyword: "K7QM2XPA" }));
     expect(result).toMatchObject({ ok: false, code: "CHECKIN_NOT_ALLOWED" });
+    expect(result).not.toHaveProperty("uncertain");
+  });
+});
+
+describe("my registrations feedback action", () => {
+  const post = (fields: Record<string, string>) => mine.action(args("/me/registrations", fields));
+
+  it("marks a lost connection while sending feedback as uncertain", async () => {
+    sendFeedback.mockRejectedValueOnce(network());
+    const result = body(await post({ intent: "feedback", id: "31", rating: "5", comment: "Hay" }));
+    expect(result).toMatchObject({ ok: false, uncertain: true, status: 503 });
+  });
+
+  it("keeps the 409 of a duplicate feedback as a definite answer", async () => {
+    sendFeedback.mockRejectedValueOnce(new ManagementError(409, "Đã đánh giá.", {}, "CONFLICT"));
+    const result = body(await post({ intent: "feedback", id: "31", rating: "5" }));
+    expect(result).toMatchObject({ status: 409, code: "CONFLICT" });
     expect(result).not.toHaveProperty("uncertain");
   });
 });

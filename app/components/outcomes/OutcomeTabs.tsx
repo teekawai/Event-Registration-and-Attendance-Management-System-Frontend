@@ -196,7 +196,9 @@ export function EligibilityTab({ result }: { result: Eligibility }) {
                     </div>
                   </td>
                   <td data-label="Phiên có mặt">
-                    {row.attended}/{row.totalSessions}
+                    {row.totalSessions === null
+                      ? row.attended
+                      : `${row.attended}/${row.totalSessions}`}
                   </td>
                   <td data-label="Điều kiện">
                     {row.eligible ? "Đủ điều kiện" : "Chưa đủ điều kiện"}

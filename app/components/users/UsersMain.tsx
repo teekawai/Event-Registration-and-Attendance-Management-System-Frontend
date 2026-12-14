@@ -20,12 +20,15 @@ export default function UsersMain({ loaderData }: Pick<Route.ComponentProps, "lo
       </select>
     </FilterBar>
     <Table headers={[<SortLink field="fullName" defaultSort="-createdAt">Họ tên</SortLink>,
-      <SortLink field="email" defaultSort="-createdAt">Email</SortLink>, "Vai trò", "Đơn vị", "SĐT",
+      <SortLink field="email" defaultSort="-createdAt">Email</SortLink>, "Vai trò", "Đơn vị", "SĐT", "Kích hoạt",
       <SortLink field="createdAt" defaultSort="-createdAt">Ngày tạo</SortLink>]}
       empty="Không có người dùng phù hợp.">
       {loaderData.items.length ? loaderData.items.map(user => <tr key={user.id}>
-        <td><strong>{user.fullName}</strong></td><td>{user.email}</td><td>{user.role}</td>
-        <td>{user.organization || "—"}</td><td>{user.phone || "—"}</td><td>{displayDate(user.createdAt)}</td>
+        {/* FR-AD-01: an account may hold several roles; isActivated = false is an inactive account (A4). */}
+        <td><strong>{user.fullName}</strong></td><td>{user.email}</td><td>{(user.roles ?? [user.role]).join(", ")}</td>
+        <td>{user.organization || "—"}</td><td>{user.phone || "—"}</td>
+        <td>{user.isActivated === undefined ? "—" : user.isActivated ? "Đã kích hoạt" : "Chưa kích hoạt"}</td>
+        <td>{displayDate(user.createdAt)}</td>
       </tr>) : null}
     </Table>
     <Pagination page={loaderData} noun="người dùng" />

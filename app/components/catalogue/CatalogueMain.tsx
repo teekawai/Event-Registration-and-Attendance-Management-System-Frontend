@@ -21,7 +21,7 @@ export default function CatalogueMain({ loaderData }: Pick<Route.ComponentProps,
       <input name="capacityMin" aria-label="Sức chứa tối thiểu" placeholder="Sức chứa tối thiểu" min="1" type="number" defaultValue={params.get("capacityMin") ?? ""} />
     </FilterBar>}
     <Table headers={category ? ["Tên", "Mô tả", "Số sự kiện", "Thao tác"] : [
-      <SortLink field="name" defaultSort="name">Tên</SortLink>, <SortLink field="address" defaultSort="name">Địa chỉ</SortLink>,
+      <SortLink field="name" defaultSort="name">Tên</SortLink>, "Địa chỉ",
       <SortLink field="capacity" defaultSort="name">Sức chứa</SortLink>, "Thao tác"]}>
       {items.length ? items.map(item => <tr key={item.id}>
         <td><strong>{item.name}</strong></td>

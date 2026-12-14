@@ -17,7 +17,8 @@ export type EligibilityRow = {
   fullName: string;
   email: string;
   attended: number;
-  totalSessions: number;
+  // #46 only returns the attended count (FR-OR-10); the mock also knows the total.
+  totalSessions: number | null;
   eligible: boolean;
   certificateId: number | null;
 };

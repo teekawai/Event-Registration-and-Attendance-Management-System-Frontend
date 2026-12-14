@@ -146,6 +146,25 @@ describe("Phase 5 outcomes", () => {
     expect(env.certificateNumber(123, "2026-12-20T00:00:00Z")).toBe("SEV-2026-000123");
   });
 
+  it("is eligible with one Attended registration whatever the other sessions are (BR-34)", async () => {
+    const gateway = env.mockOutcomes(admin);
+    const participantId = 9100;
+    const status = ["Attended", "Absent", "Absent", "Confirmed", "Waitlisted"] as const;
+    for (const [index, value] of status.entries()) {
+      const session =
+        index === 0 ? env.session : { ...env.session, id: 9200 + index, eventId: env.event.id };
+      if (index) env.sessions.push(session);
+      env.createRegistration({ sessionId: session.id, participantId, status: value, by: "Test" });
+    }
+    const rows = await gateway.eligibility(env.event.id, new URLSearchParams({ pageSize: "100" }));
+    // 1 of 4 counted sessions: below the old 80% threshold, still eligible.
+    expect(rows.rows.items.find((row) => row.participantId === participantId)).toMatchObject({
+      attended: 1,
+      totalSessions: 4,
+      eligible: true,
+    });
+  });
+
   it("issues for all 120 eligible participants exactly once despite a display filter and concurrent calls", async () => {
     const gateway = env.mockOutcomes(admin);
     const event = env.events[2];

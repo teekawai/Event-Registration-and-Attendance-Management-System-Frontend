@@ -1,6 +1,6 @@
 import { data } from "react-router";
 import { emailPattern, type AuthFormResult } from "../auth/auth";
-import { authenticate, startSession } from "../auth/mock-auth.server";
+import { signIn } from "../auth/session.server";
 import LoginMain from "../components/login/LoginMain";
 import type { Route } from "./+types/login";
 
@@ -21,11 +21,18 @@ export async function action({ request }: Route.ActionArgs) {
   };
   if (errors.email || errors.password) return data<LoginResult>({ errors }, { status: 400 });
 
+  if (password.length > 64) return data<LoginResult>({ message: "Email hoặc mật khẩu không đúng" }, { status: 401 });
   try {
-    const user = password.length <= 64 ? authenticate(email, password) : null;
-    if (!user) return data<LoginResult>({ message: "Email hoặc mật khẩu không đúng" }, { status: 401 });
-    return await startSession(request, user);
-  } catch {
+    const result = await signIn(request, email, password);
+    if (result instanceof Response) return result;
+    return data<LoginResult>(
+      { errors: result.errors as LoginResult["errors"], message: result.message },
+      { status: result.status },
+    );
+  } catch (error) {
+    if (error instanceof Response) throw error;
+    // Configuration or unexpected errors: log the reason only, never the form or tokens.
+    console.error("Sign-in failed:", error instanceof Error ? error.message : error);
     return data<LoginResult>({ message: "Chưa thể đăng nhập. Vui lòng thử lại." }, { status: 503 });
   }
 }

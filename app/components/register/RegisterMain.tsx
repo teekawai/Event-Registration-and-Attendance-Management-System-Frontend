@@ -27,6 +27,12 @@ export default function RegisterMain() {
           placeholder="8–64 ký tự, gồm chữ và số" required error={result?.errors?.password} />
         <AuthField name="phone" label="Số điện thoại (không bắt buộc)" type="tel"
           autoComplete="tel" error={result?.errors?.phone} />
+        {result?.activation && (
+          // FR-PA-01 luồng 3b: the email belongs to an account prepared by an Organiser (BR-08).
+          <AuthField name="activationCode" label="Mã kích hoạt" autoComplete="one-time-code"
+            placeholder="8 ký tự do nhà tổ chức cung cấp" maxLength={8} required
+            style={{ textTransform: "uppercase" }} error={result.errors?.activationCode} />
+        )}
         {result?.message && <p className="auth-alert" role="alert">{result.message}</p>}
         <div aria-live="polite">
           <Button type="submit" disabled={pending}>{pending ? "Đang đăng ký…" : "Đăng ký"}</Button>

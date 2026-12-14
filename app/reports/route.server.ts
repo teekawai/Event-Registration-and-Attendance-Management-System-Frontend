@@ -1,5 +1,5 @@
 import { data, redirect } from "react-router";
-import { currentSession } from "../auth/mock-auth.server";
+import { currentSession, rolesOf } from "../auth/session.server";
 import { ManagementError, type Actor } from "../management/contracts";
 import type { Download } from "./contracts";
 import { reportingGateway } from "./gateway.server";
@@ -8,9 +8,10 @@ import { parseReportFilter } from "./report.server";
 export async function reportActor(request: Request) {
   const { user } = await currentSession(request);
   if (!user) throw new Response("Cần đăng nhập.", { status: 401 });
-  if (user.role !== "Admin" && user.role !== "Organiser")
-    throw new Response("Không có quyền.", { status: 403 });
-  return user;
+  // Admin and Organiser are separate single-role accounts (A1).
+  const role = rolesOf(user).find((item) => item === "Admin" || item === "Organiser");
+  if (!role) throw new Response("Không có quyền.", { status: 403 });
+  return { ...user, role };
 }
 
 export function fileResponse(file: Download) {

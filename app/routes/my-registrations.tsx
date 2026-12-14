@@ -1,5 +1,5 @@
 import { data, isRouteErrorResponse } from "react-router";
-import { requireRole } from "../auth/mock-auth.server";
+import { requireRole } from "../auth/session.server";
 import { outcomesGateway } from "../outcomes/gateway.server";
 import MyRegistrationsMain from "../components/my-registrations/MyRegistrationsMain";
 import RouteError from "../components/sharedcomponents/RouteError";

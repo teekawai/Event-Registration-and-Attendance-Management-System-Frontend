@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { requireRole } from "../auth/mock-auth.server";
+import { requireRole } from "../auth/session.server";
 import ManagementShell from "../components/sharedcomponents/ManagementShell";
 import type { Route } from "./+types/admin_layout";
 import "../assets/management.css";

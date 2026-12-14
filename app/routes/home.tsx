@@ -1,11 +1,12 @@
 import { redirect } from "react-router";
-import { roleHome } from "../auth/auth";
-import { currentSession } from "../auth/mock-auth.server";
+import { homeFor } from "../auth/auth";
+import { currentSession, rolesOf } from "../auth/session.server";
 import type { Route } from "./+types/home";
 
+// An unverified session (API unreachable) is treated as a guest; the cookie is kept.
 export async function loader({ request }: Route.LoaderArgs) {
   const { user } = await currentSession(request);
-  return redirect(user ? roleHome[user.role] : "/login", {
+  return redirect(user ? homeFor(rolesOf(user)) : "/login", {
     headers: { "Cache-Control": "no-store" },
   });
 }

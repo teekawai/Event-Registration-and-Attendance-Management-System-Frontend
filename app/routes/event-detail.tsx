@@ -1,5 +1,5 @@
 import { data, isRouteErrorResponse } from "react-router";
-import { currentSession, requireRole } from "../auth/mock-auth.server";
+import { currentSession, requireRole } from "../auth/session.server";
 import PublicEventMain from "../components/public-event/PublicEventMain";
 import RouteError from "../components/sharedcomponents/RouteError";
 import { loadManagement, mutate, noStore } from "../management/route.server";

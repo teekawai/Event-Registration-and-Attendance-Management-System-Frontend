@@ -1,6 +1,17 @@
 # Các điểm cần thống nhất với backend
 
-Frontend hiện chạy bằng adapter mock với cùng dữ liệu đăng ký của Phase 3. Các mục bên dưới đang chờ xác nhận trước khi nối API thật.
+Từ 14/12/2026, frontend có adapter API thật cho cả sáu giai đoạn, chọn bằng `SEVENT_DATA_MODE`. Các bảng Phase 4–6 bên dưới ghi giả định của bản mock lúc viết; nhiều mục đã được trả lời trong `doc/` của repo Backend. Các điểm còn mở khi nối API nằm ở [mục Tích hợp API thật](#tích-hợp-api-thật).
+
+## Tích hợp API thật
+
+| Nội dung | Nguồn | Frontend đang xử lý |
+| --- | --- | --- |
+| **Đã chốt: sửa nhầm vắng.** Dùng check-in #41 kèm `note` bắt buộc, không áp cửa sổ giờ, khóa khi sự kiện `Completed`. | BR-30, FR-ST-03 luồng 3d | Adapter gửi `note` cho lượt `Absent`. |
+| **Đã chốt: điều kiện chứng nhận.** Không còn ngưỡng tỷ lệ; đủ điều kiện khi có ít nhất một lượt `Attended` và sự kiện `Completed`. | BR-12, BR-33, BR-34 | UI chỉ đọc cờ `eligible`; mock đã sửa theo BR-34. |
+| **#16 bỏ qua `organiserId` khi người gọi là Organiser** và trả thêm sự kiện công khai của người khác, nên không lấy được riêng sự kiện của mình. | FR-AD-07; chú thích `EventQuery.OrganiserId` trong code Backend | Khu Organiser đọc tối đa 20 trang (100 sự kiện mỗi trang) rồi lọc theo chủ sự kiện. Đề nghị backend có tham số lọc sự kiện của chính Organiser. |
+| **#33 trả `[]` cả khi Staff đã được gán sự kiện nhưng sự kiện chưa có phiên.** | FR-ST-01 luồng 2a | Màn hình hiện "Bạn chưa được gán vào sự kiện nào" theo FR-ST-01. Mục `hasAssignment` ở Phase 4 vẫn còn mở. |
+| **Role trong access token có thể cũ tới 15 phút** sau khi người dùng được gán Staff/Speaker: `/auth/me` đọc role từ DB, còn `[Authorize(Roles)]` đọc claim của token. | BR-03; `AuthService.GetMeAsync` và các controller dùng `[Authorize(Roles = …)]` trong code Backend | Menu có thể hiện mục Staff/Speaker trước khi API cho phép; #33/#34 trả 403 thì trang chuyển `/403`. Cần backend xác nhận cách làm mới quyền. |
+| **#35 không trả tên phiên**, #17 chỉ trả tên diễn giả, #46 không có tổng số phiên. | `RegistrationResultDto`, `EventSessionDto`, `EligibilityItemDto` | Đăng ký gọi thêm #39 để lấy tên phiên; diễn giả chỉ hiện tên; cột "Phiên có mặt" chỉ hiện số phiên có mặt. |
 
 ## Phase 4 · Điểm danh và theo dõi người tham dự
 

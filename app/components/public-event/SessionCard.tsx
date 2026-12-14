@@ -34,7 +34,7 @@ function Result({ feedback }: { feedback: RegisterFeedback }) {
   if (result?.status === "Confirmed") {
     return (
       <p className="mg-success">
-        Đã xác nhận · {result.sessionTitle} · Mã{" "}
+        Đã xác nhận{result.sessionTitle && ` · ${result.sessionTitle}`} · Mã{" "}
         <strong className="pb-code-inline">{result.code}</strong>. {myRegistrations}
       </p>
     );

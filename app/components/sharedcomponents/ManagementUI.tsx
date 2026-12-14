@@ -155,11 +155,11 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
   </dialog>;
 }
 
-export function AccountFields({ fields, organiser }: { fields: Record<string, string>; organiser?: boolean }) {
+export function AccountFields({ fields, organiser, password = true }: { fields: Record<string, string>; organiser?: boolean; password?: boolean }) {
   return <>
     <Field label={organiser ? "Họ tên người đại diện" : "Họ và tên (khi tạo mới)"} name="fullName" required={organiser} error={fields.fullName} />
     <Field label="Email" name="email" type="email" autoComplete="off" required error={fields.email} />
-    <Field label={organiser ? "Mật khẩu" : "Mật khẩu (khi tạo mới)"} name="password" type="password" autoComplete="new-password" required={organiser} error={fields.password} />
+    {password && <Field label={organiser ? "Mật khẩu" : "Mật khẩu (khi tạo mới)"} name="password" type="password" autoComplete="new-password" required={organiser} error={fields.password} />}
     <div className="mg-fields"><Field label="Tên đơn vị" name="organization" required={organiser} error={fields.organization} />
       <Field label="Số điện thoại" name="phone" type="tel" error={fields.phone} /></div>
   </>;

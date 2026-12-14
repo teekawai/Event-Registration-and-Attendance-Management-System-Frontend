@@ -22,7 +22,7 @@ const statusActions: Partial<Record<Status, string>> = {
 };
 
 export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
-  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations, feedback: feedbackRegion, feedbackSessionId, eligibility, reports } = loaderData;
+  const { detail, admin, base, categories, organisers, venues, canPublish, canComplete, registrations, feedback: feedbackRegion, feedbackSessionId, eligibility, reports, assignPassword } = loaderData;
   const { event, sessions, staff, history, transitions } = detail;
   const [dialog, setDialog] = useState<Dialog>();
   const [message, setMessage] = useState("");
@@ -148,8 +148,9 @@ export default function EventDetailMain({ loaderData }: Pick<Route.ComponentProp
     {dialog?.kind === "assign" && <ActionDialog {...feedback} title={dialog.session ? "Gán Speaker" : "Thêm Staff"} submit="Phân công" intent="assign">
       {fields => <>
         {dialog.session && <input type="hidden" name="sessionId" value={dialog.session.id} />}
-        <p className="mg-hint">Nhập email để gán tài khoản hiện có. Nhập thêm họ tên và mật khẩu khi tạo tài khoản mới.</p>
-        <AccountFields fields={fields} />
+        <p className="mg-hint">{assignPassword ? "Nhập email để gán tài khoản hiện có. Nhập thêm họ tên và mật khẩu khi tạo tài khoản mới."
+          : "Nhập email để gán tài khoản hiện có. Nhập thêm họ tên khi email chưa có tài khoản; hệ thống trả mã kích hoạt để gửi cho người được phân công."}</p>
+        <AccountFields fields={fields} password={assignPassword} />
       </>}
     </ActionDialog>}
     {dialog?.kind === "unassign" && <ActionDialog {...feedback} title={`Gỡ phân công của ${dialog.user.fullName}?`} submit="Gỡ phân công" intent="unassign" destructive>

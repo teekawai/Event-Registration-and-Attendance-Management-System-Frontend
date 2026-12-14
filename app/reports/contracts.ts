@@ -26,6 +26,8 @@ export type Report = {
   groups: ReportGroup[];
   trend: { day: string; total: number }[];
 };
+// The mock also keeps the per-status totals its tests check; the API adapter takes them from `kpis`.
+export type MockReport = Report & { totals: Counts };
 export type ReportDetail = {
   group: ReportGroup;
   status: RegistrationStatus | "total";

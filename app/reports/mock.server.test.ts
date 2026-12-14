@@ -2,17 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const admin = { role: "Admin", email: "admin@sevent.local", fullName: "Admin" } as const;
 const organiser = { role: "Organiser", email: "organiser1@sevent.local", fullName: "Nguyễn Minh An" } as const;
-const request = new Request("http://localhost/admin/dashboard");
 
 async function setup() {
   vi.resetModules();
   const management = await import("../management/mock.server");
   const { registrations, createRegistration } = await import("../registration/store.server");
-  const { reportingGateway } = await import("./gateway.server");
+  const { mockReporting } = await import("./mock.server");
   const { parseReportFilter, vnDay } = await import("./report.server");
   const { parseRegistrations } = await import("./xml-schema.server");
   management.seed();
-  const gateway = reportingGateway(admin, request);
+  const gateway = mockReporting(admin);
   const owned = management.events[0];
   const event = { ...owned, id: 991, name: "Ngày hội kiểm thử & báo cáo", categoryId: 2 };
   const startAt = "2026-12-01T17:00:00.000Z";
@@ -23,7 +22,7 @@ async function setup() {
   const row = (email: string, name = "Người tham dự") =>
     `<registration><email>${email}</email><fullName>${name}</fullName><categoryName>Ngày hội</categoryName><eventId>${event.id}</eventId><sessionId>${session.id}</sessionId><sessionStartAt>${session.startAt}</sessionStartAt><status>Confirmed</status></registration>`;
   const upload = (rows: string[]) => new File(["<registrations>\n" + rows.join("\n") + "\n</registrations>"], "import.xml");
-  return { ...management, gateway, reportingGateway, parseReportFilter, parseRegistrations, vnDay,
+  return { ...management, gateway, mockReporting, parseReportFilter, parseRegistrations, vnDay,
     event, session, registrations, createRegistration, people, row, upload };
 }
 
@@ -58,7 +57,7 @@ describe("Phase 6 reporting and XML", () => {
   });
 
   it("enforces Organiser scope and returns five waitlisted registrations", async () => {
-    const gateway = demo.reportingGateway(organiser, request);
+    const gateway = demo.mockReporting(organiser);
     const query = new URLSearchParams({ from: "2026-12-02", to: "2026-12-02" });
     for (let i = 0; i < 5; i++) demo.createRegistration({ sessionId: demo.session.id, participantId: -400 - i, status: "Waitlisted", by: "Demo" });
     const filter = demo.parseReportFilter(query, demo.event.id);

@@ -2,7 +2,7 @@
 
 ## Tiến độ hiện tại
 
-**Phase 1–6 đã có bản mock cho 42 use case và adapter API thật** trên nhánh `feat/25-backend-integration` (14/12/2026). `SEVENT_DATA_MODE=api|mock` chọn nguồn dữ liệu, `SEVENT_API_URL` là địa chỉ API, theo [hướng dẫn tích hợp backend](./huong-dan-tich-hop-backend.md). Luồng end-to-end đủ 5 role đã chạy với backend chạy trên máy. Checklist bên dưới chưa đánh dấu vì còn chờ review nhánh và nghiệm thu trên bản deploy. Tài liệu hiện có gồm [42 use case](./use-cases), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
+**Phase 1–6 đã có bản mock cho 42 use case và adapter API thật** trên nhánh `feat/25-backend-integration` (14/12/2026). `SEVENT_DATA_MODE=api|mock` chọn nguồn dữ liệu, `SEVENT_API_URL` là địa chỉ API, theo [hướng dẫn tích hợp backend](./huong-dan-tich-hop-backend.md). Luồng end-to-end đủ 5 role đã chạy với backend chạy trên máy. Checklist bên dưới chưa đánh dấu vì còn chờ review nhánh và nghiệm thu trên bản deploy. Tài liệu hiện có gồm [42 use case](./use-cases) (đồng bộ từ Backend ngày 13/12/2026, kèm [API contract](../api-contract.md), [tổng quan](./00-overview.md) và [quy tắc nghiệp vụ](./01-business-rules.md)), [quy ước tổ chức frontend](./agent.md) và [schema PostgreSQL thiết kế](./sevent_schema.sql).
 
 **Việc tiếp theo** là review và merge nhánh tích hợp, nghiệm thu trên URL deploy ([issue #25](https://github.com/teekawai/Event-Registration-and-Attendance-Management-System-Frontend/issues/25)), rồi thống nhất các điểm còn mở trong [trao đổi với backend](./can_trao_doi_voi_backend.md#tích-hợp-api-thật).
 

@@ -2,8 +2,8 @@
 
 - **Actor:** Organiser
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
-- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard)
-- **Quyền:** Organiser own (BE tự lọc), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quy tắc liên quan:** [Báo cáo và dashboard (BR file mục 10)](../01-business-rules.md#10-báo-cáo-và-dashboard-đề-xuất)
+- **Quyền:** Organiser own (BE tự lọc), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Organiser mở tab Thống kê của 1 sự kiện. Dùng chung màn dashboard với FR-AD-08, cố định `eventId`, mặc định nhóm theo phiên.

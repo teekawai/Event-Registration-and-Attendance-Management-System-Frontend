@@ -3,7 +3,7 @@
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
 - **Quy tắc liên quan:** [BR-13](../01-business-rules.md), [BR-14](../01-business-rules.md), [BR-15](../01-business-rules.md), [BR-16](../01-business-rules.md)
-- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền).
+- **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
 1. Trên trang sự kiện, hệ thống chỉ hiện các nút chuyển trạng thái hợp lệ theo sơ đồ (BR file mục 2).
@@ -31,6 +31,44 @@
 Số `#` là số endpoint trong [`api-contract.md`](../../api-contract.md).
 - #21 `POST /events/{id}/status`
 - #22 `GET /events/{id}/status-history`
+
+### Mẫu JSON
+#21 `POST /events/5/status` (Organiser chủ sự kiện, Admin). Request:
+```json
+{ "toStatus": "Cancelled", "note": "Diễn giả chính không tham gia được" }
+```
+`note` chỉ bắt buộc khi `toStatus` là `Cancelled`. Response `200`: như #17 ([FR-PA-03](FR-PA-03-chi-tiet-su-kien.md#mẫu-json)) với trạng thái mới.
+
+Lỗi:
+- Chuyển sai sơ đồ, công bố khi chưa có phiên hoặc hạn đăng ký đã qua, `Completed` trước `endAt` → `422 INVALID_STATE`:
+  ```json
+  { "status": 422, "code": "INVALID_STATE", "title": "Sự kiện cần ít nhất 1 phiên trước khi công bố.", "errors": null }
+  ```
+- Hủy thiếu `note` → `400 VALIDATION_FAILED`, `errors.note`.
+
+#22 `GET /events/5/status-history` (Organiser chủ sự kiện, Admin), mới nhất trước. Response `200`:
+```json
+[
+  {
+    "id": 9,
+    "fromStatus": "Published",
+    "toStatus": "Cancelled",
+    "changedById": 3,
+    "changedByName": "Trần Thị Bình",
+    "changedAt": "2026-12-10T02:00:00+00:00",
+    "note": "Diễn giả chính không tham gia được"
+  },
+  {
+    "id": 4,
+    "fromStatus": null,
+    "toStatus": "Draft",
+    "changedById": 1,
+    "changedByName": "Quản trị viên",
+    "changedAt": "2026-12-07T03:00:00+00:00",
+    "note": null
+  }
+]
+```
 
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện `Draft` không có phiên, When công bố, Then `422`

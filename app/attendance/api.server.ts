@@ -1,9 +1,10 @@
 import { api } from "../api/client.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import attendance from "../i18n/messages/attendance";
 import { ManagementError, type Actor, type Status } from "../management/contracts";
 import { apiRegistration } from "../registration/api.server";
 import type { RegistrationStatus } from "../registration/contracts";
 import {
-  keywordError,
   validKeyword,
   type AttendanceGateway,
   type AttendanceSession,
@@ -67,7 +68,8 @@ function sessionView(item: SpeakerSessionDto | StaffSessionDto): AttendanceSessi
 // The API returns the rate as 0–1 (FR-ST-05); the screens show a percentage.
 const percent = (rate: number | null) => (rate === null ? null : Math.round(rate * 10_000) / 100);
 
-export function apiAttendance(actor: Actor): AttendanceGateway {
+export function apiAttendance(actor: Actor, lang: Lang = defaultLang): AttendanceGateway {
+  const t = attendance[lang];
   const staff = actor.role === "Staff";
 
   const assigned = () =>
@@ -116,23 +118,23 @@ export function apiAttendance(actor: Actor): AttendanceGateway {
       if (found) return sessionView(found);
       // Not assigned or missing: #43 answers 403 or 404 for this session.
       await summary(sessionId);
-      throw new ManagementError(403, "Bạn không còn quyền truy cập phiên này.");
+      throw new ManagementError(403, t.noAccess);
     },
     summary,
     // #38 is read by the registration adapter, which already cleans the query and the sort.
-    people: (sessionId, query) => apiRegistration(actor).sessionRegistrations(sessionId, query),
+    people: (sessionId, query) =>
+      apiRegistration(actor, lang).sessionRegistrations(sessionId, query),
     async checkIn(sessionId, keyword, note) {
       const key = keyword.trim();
       if (!validKeyword(key))
-        throw new ManagementError(400, keywordError, { keyword: keywordError });
+        throw new ManagementError(400, t.keywordError, { keyword: t.keywordError });
       const dto = await api<CheckInDto>(`/sessions/${sessionId}/attendance/check-in`, {
         method: "POST",
         // BR-30: the note is only sent for the Absent → Attended correction.
         json: note === undefined ? { keyword: key } : { keyword: key, note: note.trim() },
       });
       // An Attended registration always carries its check-in time (FR-ST-03).
-      if (!dto.checkInAt)
-        throw new ManagementError(502, "Máy chủ chưa trả giờ check-in. Tải lại để kiểm tra.");
+      if (!dto.checkInAt) throw new ManagementError(502, t.noCheckInTime);
       return {
         fullName: dto.participantName,
         checkInAt: dto.checkInAt,

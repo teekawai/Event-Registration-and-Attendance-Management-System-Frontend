@@ -3,6 +3,7 @@ import { dataMode } from "../api/config.server";
 import type { Lang } from "../i18n/lang";
 import { langOf, tFor } from "../i18n/lang.server";
 import management from "../i18n/messages/management";
+import outcomesText from "../i18n/messages/outcomes";
 import { metaT } from "../i18n/meta";
 import { ManagementError, type Session } from "../management/contracts";
 import { managementGateway } from "../management/gateway.server";
@@ -85,7 +86,8 @@ export function action({ request, url, params }: Route.ActionArgs) {
     if (form.intent === "issueCertificates") {
       const actor = await managementActor(request, url);
       const { issued } = await outcomesGateway(actor, request).issue(eventId);
-      return { ok: true, issued, message: issued ? `Đã cấp ${issued} chứng nhận.` : "Không có chứng nhận mới cần cấp." };
+      const o = tFor(request, outcomesText);
+      return { ok: true, issued, message: issued ? o.certificatesIssued(issued) : o.noNewCertificates };
     }
     const gateway = await getManagement(request, url);
     switch (form.intent) {

@@ -24,6 +24,7 @@ export type ReportScreen = {
   error?: string;
 };
 const statuses = ["total", ...reportStatuses] as const;
+type DrillStatus = (typeof statuses)[number];
 const labelFor = (status: (typeof statuses)[number]) =>
   status === "total" ? "Tổng lượt đăng ký" : registrationStatuses[status];
 const number = new Intl.NumberFormat("vi-VN");
@@ -99,7 +100,7 @@ export default function ReportDashboard({
         return { label: "Xuất " + format.toUpperCase(), href: "/report-files/summary?" + query };
       })
     : [];
-  function drill(group: number, status: (typeof statuses)[number]) {
+  function drill(group: number, status: DrillStatus) {
     const next = new URLSearchParams(params);
     next.set("detailGroup", String(group));
     next.set("detailStatus", status);
@@ -258,7 +259,7 @@ export default function ReportDashboard({
               </tbody>
             </table>
           </div>
-          <Charts report={displayed} />
+          <Charts report={displayed} onDrill={drill} disabled={busy || !report} />
         </>
       )}
       {(detail || detailError) && (
@@ -268,62 +269,132 @@ export default function ReportDashboard({
   );
 }
 
-function Charts({ report }: { report: Report }) {
-  // The stacked bar includes cancelled registrations, which `total` leaves out.
-  const max = Math.max(
-    1,
-    ...report.groups.map((group) =>
-      reportStatuses.reduce((sum, status) => sum + group[status], 0),
-    ),
-  );
+function Charts({
+  report,
+  onDrill,
+  disabled,
+}: {
+  report: Report;
+  onDrill: (group: number, status: DrillStatus) => void;
+  disabled: boolean;
+}) {
   return (
     <div className="rp-charts">
-      <section className="mg-card rp-stack">
+      <section className="mg-card rp-stack rp-status-card">
         <h2>Lượt theo trạng thái</h2>
-        {!report.groups.length ? (
-          <p>Không có dữ liệu.</p>
-        ) : (
-          <>
-            <ul className="rp-legend">
-              {reportStatuses.map((status) => (
-                <li key={status}>
-                  <i className={"rp-color rp-" + status} aria-hidden="true" />
-                  {registrationStatuses[status]}
-                </li>
-              ))}
-            </ul>
-            <div className="rp-bars" aria-label="Biểu đồ cột chồng">
-              {report.groups.map((group) => (
-                <div key={group.id} className="rp-bar-group" tabIndex={0}>
-                  <div className="rp-tooltip">
-                    {group.label} ·{" "}
-                    {reportStatuses
-                      .map((status) => registrationStatuses[status] + " " + group[status])
-                      .join(" · ")}
-                  </div>
-                  <div className="rp-bar">
-                    {reportStatuses.map((status) => (
-                      <span
-                        key={status}
-                        className={"rp-" + status}
-                        style={{ height: (group[status] / max) * 100 + "%" }}
-                      />
-                    ))}
-                  </div>
-                  <span className="rp-bar-label" title={group.label}>
-                    {group.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+        <StatusChart groups={report.groups} onDrill={onDrill} disabled={disabled} />
       </section>
       <section className="mg-card rp-stack">
         <h2>Đăng ký mới theo ngày</h2>
         <TrendChart trend={report.trend} />
       </section>
     </div>
+  );
+}
+
+// ---- Lượt theo trạng thái ----
+// Horizontal stacked bars, one row per group, all rows on one scale (report-spec.md mục 4.1).
+// The bar includes Cancelled, which `total` leaves out, so the row total is the sum of the 5 statuses.
+function StatusChart({
+  groups,
+  onDrill,
+  disabled,
+}: {
+  groups: ReportGroup[];
+  onDrill: (group: number, status: DrillStatus) => void;
+  disabled: boolean;
+}) {
+  if (!groups.length) return <p>Không có dữ liệu.</p>;
+  const rowTotal = (group: ReportGroup) =>
+    reportStatuses.reduce((sum, status) => sum + group[status], 0);
+  const max = Math.max(1, ...groups.map(rowTotal));
+  const step = niceStep(max);
+  const axisMax = Math.ceil(max / step) * step;
+  const ticks: number[] = [];
+  for (let v = 0; v <= axisMax; v += step) ticks.push(v);
+  const pct = (v: number) => (v / axisMax) * 100;
+
+  return (
+    <>
+      <ul className="rp-legend">
+        {reportStatuses.map((status) => (
+          <li key={status}>
+            <i className={"rp-color rp-" + status} aria-hidden="true" />
+            {registrationStatuses[status]}{" "}
+            <strong>{number.format(groups.reduce((sum, group) => sum + group[status], 0))}</strong>
+          </li>
+        ))}
+      </ul>
+      <div className="rp-hbars" role="group" aria-label="Biểu đồ cột chồng số lượt theo trạng thái">
+        {groups.map((group) => {
+          const total = rowTotal(group);
+          let offset = 0;
+          return (
+            <div className="rp-hbar-row" key={group.id}>
+              <span className="rp-hbar-name" title={group.label}>
+                {group.label}
+              </span>
+              <div className="rp-hbar-track">
+                {ticks.slice(1).map((v) => (
+                  <i
+                    key={v}
+                    className="rp-hbar-grid"
+                    style={{ left: pct(v) + "%" }}
+                    aria-hidden="true"
+                  />
+                ))}
+                {reportStatuses.map((status) => {
+                  const value = group[status];
+                  if (!value) return null;
+                  const left = offset;
+                  offset += pct(value);
+                  const label = registrationStatuses[status];
+                  const share = percent.format(value / Math.max(1, total));
+                  // Keep the tooltip inside the card near both ends of the axis.
+                  const align = left < 15 ? "start" : offset > 85 ? "end" : "center";
+                  return (
+                    <button
+                      key={status}
+                      type="button"
+                      className={"rp-hbar-seg rp-" + status}
+                      style={{ width: pct(value) + "%" }}
+                      disabled={disabled}
+                      onClick={() => onDrill(group.id, status)}
+                      aria-label={`${group.label}, ${label}, ${value} lượt, ${share}`}
+                    >
+                      {pct(value) >= 8 && (
+                        <span className="rp-hbar-value" aria-hidden="true">
+                          {number.format(value)}
+                        </span>
+                      )}
+                      <span className={"rp-hbar-tip rp-tip-" + align} aria-hidden="true">
+                        <span>{group.label}</span>
+                        <strong>
+                          {label}: {number.format(value)} lượt · {share}
+                        </strong>
+                        {!disabled && <span>Bấm để xem danh sách</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="rp-hbar-total">{number.format(total)}</span>
+            </div>
+          );
+        })}
+        <div className="rp-hbar-row rp-hbar-axis" aria-hidden="true">
+          <span />
+          <div className="rp-hbar-ticks">
+            {ticks.map((v) => (
+              <span key={v} style={{ left: pct(v) + "%" }}>
+                {number.format(v)}
+              </span>
+            ))}
+          </div>
+          <span className="rp-hbar-total">Tổng</span>
+        </div>
+      </div>
+    </>
   );
 }
 

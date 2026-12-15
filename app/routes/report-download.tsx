@@ -1,3 +1,4 @@
+import { langOf } from "../i18n/lang.server";
 import { fileResponse, reportActor, reportResponseError } from "../reports/route.server";
 import { reportingGateway } from "../reports/gateway.server";
 import { parseReportFilter } from "../reports/report.server";
@@ -18,7 +19,7 @@ export async function loader({ request, url, params }: Route.LoaderArgs) {
         throw new Response(null, { status: 400 });
       return fileResponse(
         await gateway.exportReport(
-          parseReportFilter(url.searchParams, eventId),
+          parseReportFilter(url.searchParams, eventId, undefined, langOf(request)),
           url.searchParams.get("format") ?? "",
         ),
       );

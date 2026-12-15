@@ -1,4 +1,6 @@
 import { SaxesParser } from "saxes";
+import { defaultLang, type Lang } from "../i18n/lang";
+import xml from "../i18n/messages/xml";
 import { maxXmlRows, reportStatuses, type XmlIssue } from "./contracts";
 
 const required = [
@@ -62,7 +64,12 @@ export const schemaError = (message: string) => ({
   errors: [xmlIssue("file", message)],
 });
 
-export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlIssue[] } {
+// Messages follow `lang`; element and field names stay as in the schema.
+export function parseRegistrations(
+  text: string,
+  lang: Lang = defaultLang,
+): { rows: XmlRow[]; errors: XmlIssue[] } {
+  const t = xml[lang];
   const rows: XmlRow[] = [];
   const errors: XmlIssue[] = [];
   const parser = new SaxesParser({ xmlns: false });
@@ -80,23 +87,21 @@ export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlI
   function stop(message: string) {
     throw new Error(message);
   }
-  parser.on("doctype", () => stop("Tệp XML không được chứa DTD hoặc thực thể ngoài."));
+  parser.on("doctype", () => stop(t.noDtd));
   parser.on("xmldecl", (declaration) => {
-    if (declaration.encoding && declaration.encoding.toUpperCase() !== "UTF-8")
-      stop("Chỉ hỗ trợ XML UTF-8.");
+    if (declaration.encoding && declaration.encoding.toUpperCase() !== "UTF-8") stop(t.utf8Only);
   });
-  parser.on("error", () => stop("XML sai cú pháp."));
+  parser.on("error", () => stop(t.badSyntax));
   parser.on("opentag", (tag) => {
     stack.push(tag.name);
-    if (stack.length > 3) stop("XML có phần tử lồng ngoài cấu trúc hỗ trợ.");
-    if (Object.keys(tag.attributes).length)
-      add(tag.name, "Không hỗ trợ thuộc tính trên phần tử này.");
+    if (stack.length > 3) stop(t.tooDeep);
+    if (Object.keys(tag.attributes).length) add(tag.name, t.noAttributes);
     if (stack.length === 1) {
       root = tag.name === "registrations";
-      if (!root) add(tag.name, "Phần tử gốc phải là registrations.");
+      if (!root) add(tag.name, t.rootMustBe);
     } else if (stack.length === 2) {
-      if (tag.name !== "registration") add(tag.name, "Chỉ chấp nhận phần tử registration.");
-      if (rows.length >= maxXmlRows) stop("Tệp có quá 2.000 lượt đăng ký.");
+      if (tag.name !== "registration") add(tag.name, t.onlyRegistration);
+      if (rows.length >= maxXmlRows) stop(t.tooManyRows);
       row = { line: parser.line, column: parser.column, values: {} };
       previous = -1;
     } else {
@@ -107,7 +112,7 @@ export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlI
   });
   function content(chunk: string) {
     if (stack.length === 3) buffer += chunk;
-    else if (chunk.trim()) add(stack.at(-1) ?? "file", "Văn bản nằm ngoài trường dữ liệu.");
+    else if (chunk.trim()) add(stack.at(-1) ?? "file", t.textOutsideField);
   }
   parser.on("text", content);
   parser.on("cdata", content);
@@ -115,12 +120,10 @@ export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlI
     if (stack.length === 3 && row) {
       const name = tag.name as Field;
       const index = fields.indexOf(name);
-      if (index === -1) add(name, "Trường không thuộc schema.", fieldLine, fieldColumn);
-      else if (Object.hasOwn(row.values, name))
-        add(name, "Trường xuất hiện nhiều lần.", fieldLine, fieldColumn);
+      if (index === -1) add(name, t.unknownField, fieldLine, fieldColumn);
+      else if (Object.hasOwn(row.values, name)) add(name, t.duplicateField, fieldLine, fieldColumn);
       else {
-        if (index < previous)
-          add(name, "Trường không đúng thứ tự trong schema.", fieldLine, fieldColumn);
+        if (index < previous) add(name, t.wrongOrder, fieldLine, fieldColumn);
         previous = Math.max(previous, index);
         const value = buffer.trim();
         row.values[name] = value;
@@ -128,20 +131,19 @@ export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlI
           ids.has(name) &&
           (!/^\+?\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1)
         )
-          add(name, "Cần số nguyên dương.", fieldLine, fieldColumn);
+          add(name, t.needPositiveInt, fieldLine, fieldColumn);
         if (
           dates.has(name) &&
           (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?$/.test(value) ||
             !Number.isFinite(Date.parse(value)))
         )
-          add(name, "Cần thời điểm XML dateTime.", fieldLine, fieldColumn);
+          add(name, t.needDateTime, fieldLine, fieldColumn);
         if (name === "status" && !reportStatuses.some((status) => status === value))
-          add(name, "Trạng thái không có trong schema.", fieldLine, fieldColumn);
+          add(name, t.unknownStatus, fieldLine, fieldColumn);
       }
     } else if (stack.length === 2 && row) {
       for (const field of required)
-        if (!Object.hasOwn(row.values, field))
-          add(field, "Thiếu trường bắt buộc.", row.line, row.column);
+        if (!Object.hasOwn(row.values, field)) add(field, t.missingField, row.line, row.column);
       rows.push(row);
       row = undefined;
     }
@@ -153,12 +155,11 @@ export function parseRegistrations(text: string): { rows: XmlRow[]; errors: XmlI
   } catch (error) {
     return {
       rows: [],
-      errors: [xmlIssue("file", error instanceof Error ? error.message : "Không đọc được XML.")],
+      errors: [xmlIssue("file", error instanceof Error ? error.message : t.unreadable)],
     };
   }
   return {
     rows,
-    errors:
-      root || errors.length ? errors : [xmlIssue("file", "Tệp không có phần tử registrations.")],
+    errors: root || errors.length ? errors : [xmlIssue("file", t.noRoot)],
   };
 }

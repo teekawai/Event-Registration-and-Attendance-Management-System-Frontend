@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher } from "react-router";
-import { statuses, type Status } from "../../management/contracts";
+import xml from "../../i18n/messages/xml";
+import { useLang } from "../../i18n/useT";
+import { statusLabels, type Status } from "../../management/contracts";
 import { canImportXml, maxXmlBytes, type XmlResult } from "../../reports/contracts";
+import { reportFormats } from "../../reports/format";
 import DownloadButtons from "./DownloadButtons";
 import "../../assets/reports.css";
 
 export default function XmlTab({ event }: { event: { id: number; name: string; status: Status } }) {
+  const lang = useLang();
+  const t = xml[lang];
   const fetcher = useFetcher<XmlResult | { uncertain?: boolean; message: string }>();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
@@ -26,11 +31,7 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [codesShown]);
-  const discardCodes = () =>
-    !codesShown ||
-    window.confirm(
-      "Mã kích hoạt chỉ hiển thị một lần và sẽ mất khi đổi hoặc bỏ tệp. Bạn đã sao chép hoặc gửi các mã này chưa? Chọn OK để tiếp tục.",
-    );
+  const discardCodes = () => !codesShown || window.confirm(t.discardCodes);
   async function copyCodes() {
     const text = codes.map((item) => [item.email, item.activationCode].join("\t")).join("\n");
     try {
@@ -42,34 +43,32 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
   }
   return (
     <section>
-      <h2>XML</h2>
+      <h2>{t.heading}</h2>
       <p className="mg-hint">
-        {event.name} · {statuses[event.status]}
+        {event.name} · {statusLabels[lang][event.status]}
       </p>
       <div className="rp-xml">
         <section className="mg-card rp-stack">
-          <h2>Xuất danh sách đăng ký</h2>
-          <p>Tệp gồm tất cả lượt đăng ký của sự kiện, kể cả lượt có mặt, vắng và đã hủy.</p>
+          <h2>{t.exportHeading}</h2>
+          <p>{t.exportIntro}</p>
           <DownloadButtons
             links={[
               {
-                label: "Xuất danh sách đăng ký",
+                label: t.exportHeading,
                 href: "/report-files/registrations?eventId=" + event.id,
               },
             ]}
-            errorText="Chưa thể xuất danh sách đăng ký."
+            errorText={t.exportError}
           />
         </section>
         <section className="mg-card rp-stack">
-          <h2>Nhập danh sách đăng ký</h2>
+          <h2>{t.importHeading}</h2>
           <DownloadButtons
-            links={[{ label: "Tải XSD", href: "/report-files/schema" }]}
-            errorText="Chưa thể tải XSD."
+            links={[{ label: t.downloadXsd, href: "/report-files/schema" }]}
+            errorText={t.xsdError}
           />
-          <p>Chỉ nhập lượt Đã xác nhận hoặc Đang chờ. Tệp XML tối đa 2 MB và 2.000 lượt.</p>
-          {!permitted && (
-            <p className="mg-hint">Chỉ nhập khi sự kiện đã công bố hoặc đã đóng đăng ký.</p>
-          )}
+          <p>{t.importRules}</p>
+          {!permitted && <p className="mg-hint">{t.notPermitted}</p>}
           <fetcher.Form
             method="post"
             encType="multipart/form-data"
@@ -80,7 +79,7 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
             }}
           >
             <label className="mg-field">
-              <span>Tệp XML</span>
+              <span>{t.fileLabel}</span>
               <input
                 ref={input}
                 name="file"
@@ -104,7 +103,7 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
             {file && (
               <div className="mg-row-actions">
                 <span>
-                  {file.name} · {new Intl.NumberFormat("vi-VN").format(file.size)} byte
+                  {file.name} · {t.fileSize(reportFormats(lang).number.format(file.size))}
                 </span>
                 <button
                   className="mg-btn"
@@ -118,13 +117,13 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
                     fetcher.reset();
                   }}
                 >
-                  Bỏ tệp
+                  {t.removeFile}
                 </button>
               </div>
             )}
             {file && !valid && (
               <p className="mg-error" role="alert">
-                Chọn tệp XML có dung lượng từ 1 byte đến 2 MB.
+                {t.chooseXml}
               </p>
             )}
             <div>
@@ -133,7 +132,7 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
                 type="submit"
                 disabled={!permitted || !valid || busy || !!uncertain || !!success}
               >
-                {busy ? "Đang kiểm tra tệp…" : "Nhập"}
+                {busy ? t.checking : t.importButton}
               </button>
             </div>
           </fetcher.Form>
@@ -146,25 +145,22 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
       )}
       {uncertain && (
         <Link reloadDocument className="mg-btn" to="?tab=registrations">
-          Tải lại danh sách và kiểm tra kết quả
+          {t.reloadAndCheck}
         </Link>
       )}
       {success && (
         <section className="mg-card rp-stack" role="status">
-          <h2>Đã nhập {success.imported} lượt đăng ký</h2>
-          <p>Đã tạo {success.createdAccounts} tài khoản Participant.</p>
+          <h2>{t.imported(success.imported)}</h2>
+          <p>{t.createdAccounts(success.createdAccounts)}</p>
           {codesShown && (
             <>
-              <p>
-                Tài khoản mới chưa kích hoạt. Mã kích hoạt chỉ hiển thị một lần, hãy gửi cho từng
-                người để họ đăng ký bằng đúng email và mã.
-              </p>
-              <div className="mg-table" role="region" tabIndex={0} aria-label="Mã kích hoạt">
+              <p>{t.codesNote}</p>
+              <div className="mg-table" role="region" tabIndex={0} aria-label={t.codesRegion}>
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Email</th>
-                      <th scope="col">Mã kích hoạt</th>
+                      <th scope="col">{t.colEmail}</th>
+                      <th scope="col">{t.colActivationCode}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -181,12 +177,12 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
               </div>
               <div className="mg-row-actions">
                 <button className="mg-btn" type="button" onClick={copyCodes}>
-                  Sao chép danh sách mã
+                  {t.copyCodes}
                 </button>
-                {copy === "done" && <span role="status">Đã sao chép email và mã kích hoạt.</span>}
+                {copy === "done" && <span role="status">{t.copied}</span>}
                 {copy === "failed" && (
                   <span className="mg-error" role="alert">
-                    Không sao chép được. Hãy chọn bảng trên và sao chép thủ công.
+                    {t.copyFailed}
                   </span>
                 )}
               </div>
@@ -199,28 +195,28 @@ export default function XmlTab({ event }: { event: { id: number; name: string; s
               if (!discardCodes()) e.preventDefault();
             }}
           >
-            Xem danh sách đăng ký
+            {t.viewRegistrations}
           </Link>
         </section>
       )}
       {error && (
         <section className="mg-card rp-stack" role="alert">
-          <h2>{error.stage === "Schema" ? "Lỗi cấu trúc XML" : "Lỗi nghiệp vụ"}</h2>
-          <p>Tệp bị từ chối. Chưa ghi lượt đăng ký nào.</p>
+          <h2>{error.stage === "Schema" ? t.schemaErrors : t.businessErrors}</h2>
+          <p>{t.rejected}</p>
           <div className="mg-table rp-errors">
             <table>
               <thead>
                 <tr>
-                  <th>Dòng</th>
-                  <th>Cột</th>
-                  <th>Trường</th>
-                  <th>Thông báo</th>
+                  <th>{t.colLine}</th>
+                  <th>{t.colColumn}</th>
+                  <th>{t.colField}</th>
+                  <th>{t.colMessage}</th>
                 </tr>
               </thead>
               <tbody>
                 {error.errors.map((item, index) => (
                   <tr key={index}>
-                    <td>{item.line || "Toàn tệp"}</td>
+                    <td>{item.line || t.wholeFile}</td>
                     <td>{item.column || "—"}</td>
                     <td>{item.field}</td>
                     <td>{item.message}</td>

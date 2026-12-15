@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Form, Link, useNavigate, useNavigation, useSearchParams } from "react-router";
 import { displayDate } from "../../management/contracts";
 import { registrationStatuses } from "../../registration/contracts";
@@ -276,14 +276,6 @@ function Charts({ report }: { report: Report }) {
       reportStatuses.reduce((sum, status) => sum + group[status], 0),
     ),
   );
-  const trendMax = Math.max(1, ...report.trend.map((point) => point.total));
-  const start = Date.parse(report.trend[0]?.day ?? "");
-  const end = Date.parse(report.trend.at(-1)?.day ?? "");
-  const points = report.trend.map((point) => ({
-    ...point,
-    x: end > start ? ((Date.parse(point.day) - start) / (end - start)) * 100 : 50,
-    y: 100 - (point.total / trendMax) * 100,
-  }));
   return (
     <div className="rp-charts">
       <section className="mg-card rp-stack">
@@ -329,52 +321,241 @@ function Charts({ report }: { report: Report }) {
       </section>
       <section className="mg-card rp-stack">
         <h2>Đăng ký mới theo ngày</h2>
-        {points.length ? (
-          <>
-            <div className="rp-trend" aria-hidden="true">
-              {points.map((point, index) => {
-                const next = points[index + 1];
-                const dx = next ? next.x - point.x : 0;
-                const dy = next ? (next.y - point.y) / 4 : 0;
-                return (
-                  <div
-                    key={point.day}
-                    className="rp-point"
-                    style={{ left: point.x + "%", top: point.y + "%" }}
-                  >
-                    {next && (
-                      <span
-                        style={{
-                          width: Math.hypot(dx, dy) + "cqw",
-                          transform: `rotate(${Math.atan2(dy, dx)}rad)`,
-                        }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="rp-axis">
-              <span>{points[0].day}</span>
-              <span>Lượt đăng ký</span>
-              <span>{points.at(-1)?.day}</span>
-            </div>
-            <details>
-              <summary>Xem dữ liệu theo ngày</summary>
-              <ul>
-                {points.map((point) => (
-                  <li key={point.day}>
-                    {point.day} · {number.format(point.total)} lượt
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </>
-        ) : (
-          <p>Không có dữ liệu.</p>
-        )}
+        <TrendChart trend={report.trend} />
       </section>
     </div>
+  );
+}
+
+// ---- Đăng ký mới theo ngày ----
+const DAY_MS = 86_400_000;
+const weekdays = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const TH = 260;
+const tm = { l: 44, r: 16, t: 14, b: 36 };
+const tph = TH - tm.t - tm.b;
+
+// `day` is a "YYYY-MM-DD" calendar day (giờ VN); parse it as UTC so no timezone shift happens.
+const dayIndex = (day: string) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+};
+const fromIndex = (index: number) => new Date(index * DAY_MS);
+const pad = (n: number) => String(n).padStart(2, "0");
+const shortDay = (date: Date) => pad(date.getUTCDate()) + "/" + pad(date.getUTCMonth() + 1);
+const fullDay = (date: Date) => shortDay(date) + "/" + date.getUTCFullYear();
+const longDay = (date: Date) => weekdays[date.getUTCDay()] + ", " + fullDay(date);
+
+// The API only returns days that have registrations; days in between count as 0.
+function fillDays(trend: Report["trend"]) {
+  if (!trend.length) return [];
+  const totals = new Map<number, number>();
+  for (const point of trend) {
+    const index = dayIndex(point.day);
+    totals.set(index, (totals.get(index) ?? 0) + point.total);
+  }
+  const indexes = [...totals.keys()];
+  const first = Math.min(...indexes);
+  const last = Math.max(...indexes);
+  const days: { date: Date; total: number }[] = [];
+  for (let index = first; index <= last; index++)
+    days.push({ date: fromIndex(index), total: totals.get(index) ?? 0 });
+  return days;
+}
+
+function niceStep(max: number) {
+  const raw = max / 5;
+  const power = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+  const step = [1, 2, 5, 10].map((f) => f * power).find((s) => s >= raw) ?? 10 * power;
+  return Math.max(1, step);
+}
+
+function TrendChart({ trend }: { trend: Report["trend"] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  // The SVG is drawn at its real pixel width so axis text keeps its size in narrow cards.
+  const [TW, setTW] = useState(640);
+  const hasData = trend.length > 0;
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width > 0) setTW(Math.max(280, width));
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [hasData]);
+  const days = fillDays(trend);
+  if (!days.length) return <p>Không có dữ liệu.</p>;
+
+  const total = days.reduce((sum, day) => sum + day.total, 0);
+  const peak = days.reduce((best, day) => (day.total > best.total ? day : best));
+  const max = Math.max(1, peak.total);
+  const step = niceStep(max);
+  const yMax = Math.ceil(max / step) * step;
+  const yTicks: number[] = [];
+  for (let v = 0; v <= yMax; v += step) yTicks.push(v);
+
+  const tpw = TW - tm.l - tm.r;
+  const x = (i: number) => tm.l + (days.length < 2 ? tpw / 2 : (i * tpw) / (days.length - 1));
+  const y = (v: number) => tm.t + tph - (v / yMax) * tph;
+  const every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor(tpw / 64))));
+  const xTicks = days
+    .map((_, i) => i)
+    .filter((i) => i % every === 0 || (i === days.length - 1 && i % every > every / 2));
+  const line = days.map((day, i) => x(i) + "," + y(day.total)).join(" ");
+  const area = `${x(0)},${y(0)} ${line} ${x(days.length - 1)},${y(0)}`;
+  const showDots = days.length <= 60;
+
+  function pick(clientX: number) {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect?.width) return;
+    const px = ((clientX - rect.left) * TW) / rect.width;
+    const i = Math.round(((px - tm.l) / tpw) * (days.length - 1));
+    setActive(Math.max(0, Math.min(days.length - 1, i)));
+  }
+  function onKey(e: KeyboardEvent<SVGSVGElement>) {
+    const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
+    if (e.key === "Home") setActive(0);
+    else if (e.key === "End") setActive(days.length - 1);
+    else if (e.key in moves)
+      setActive((current) =>
+        Math.max(
+          0,
+          Math.min(
+            days.length - 1,
+            (current ?? (moves[e.key] > 0 ? -1 : days.length)) + moves[e.key],
+          ),
+        ),
+      );
+    else return;
+    e.preventDefault();
+  }
+  const current = active !== null && active < days.length ? days[active] : null;
+
+  return (
+    <>
+      <p className="rp-trend-range">
+        {fullDay(days[0].date)} – {fullDay(days[days.length - 1].date)}
+      </p>
+      <dl className="rp-trend-stats">
+        <div>
+          <dt>Tổng lượt</dt>
+          <dd>{number.format(total)}</dd>
+        </div>
+        <div>
+          <dt>Ngày cao nhất</dt>
+          <dd>
+            {number.format(peak.total)} lượt <small>{shortDay(peak.date)}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Trung bình / ngày</dt>
+          <dd>{rating.format(total / days.length)}</dd>
+        </div>
+      </dl>
+      <div className="rp-trend-chart">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${TW} ${TH}`}
+          role="img"
+          aria-label={`Biểu đồ lượt đăng ký mới theo ngày, ${days.length} ngày, tổng ${total} lượt. Dùng phím mũi tên để xem từng ngày.`}
+          tabIndex={0}
+          onKeyDown={onKey}
+          onBlur={() => setActive(null)}
+          onMouseMove={(e) => pick(e.clientX)}
+          onMouseLeave={() => setActive(null)}
+          onTouchStart={(e) => pick(e.touches[0].clientX)}
+          onTouchMove={(e) => pick(e.touches[0].clientX)}
+        >
+          {yTicks.map((v) => (
+            <g key={v}>
+              <line
+                className={v === 0 ? "rp-trend-baseline" : "rp-trend-grid"}
+                x1={tm.l}
+                x2={TW - tm.r}
+                y1={y(v)}
+                y2={y(v)}
+              />
+              <text className="rp-trend-tick" x={tm.l - 8} y={y(v) + 4} textAnchor="end">
+                {number.format(v)}
+              </text>
+            </g>
+          ))}
+          <text
+            className="rp-trend-tick"
+            x={12}
+            y={tm.t + tph / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 12 ${tm.t + tph / 2})`}
+          >
+            Số lượt
+          </text>
+          {xTicks.map((i) => (
+            <g key={i}>
+              <line
+                className="rp-trend-baseline"
+                x1={x(i)}
+                x2={x(i)}
+                y1={tm.t + tph}
+                y2={tm.t + tph + 4}
+              />
+              <text className="rp-trend-tick" x={x(i)} y={tm.t + tph + 18} textAnchor="middle">
+                {shortDay(days[i].date)}
+              </text>
+            </g>
+          ))}
+          <polygon className="rp-trend-area" points={area} />
+          <polyline className="rp-trend-line" points={line} />
+          {showDots &&
+            days.map((day, i) => (
+              <circle key={i} className="rp-trend-dot" cx={x(i)} cy={y(day.total)} r={2.5} />
+            ))}
+          {current && active !== null && (
+            <>
+              <line
+                className="rp-trend-guide"
+                x1={x(active)}
+                x2={x(active)}
+                y1={tm.t}
+                y2={tm.t + tph}
+              />
+              <circle className="rp-trend-active" cx={x(active)} cy={y(current.total)} r={5} />
+            </>
+          )}
+        </svg>
+        {current && active !== null && (
+          <div
+            className="rp-trend-tooltip"
+            aria-live="polite"
+            style={{
+              left: `clamp(70px, ${(x(active) / TW) * 100}%, calc(100% - 70px))`,
+              top: (y(current.total) / TH) * 100 + "%",
+            }}
+          >
+            <span>{longDay(current.date)}</span>
+            <strong>{number.format(current.total)} lượt đăng ký</strong>
+          </div>
+        )}
+      </div>
+      <table className="rp-sr-only">
+        <caption>Lượt đăng ký mới theo ngày</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ngày</th>
+            <th scope="col">Số lượt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day) => (
+            <tr key={day.date.getTime()}>
+              <td>{longDay(day.date)}</td>
+              <td>{day.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 

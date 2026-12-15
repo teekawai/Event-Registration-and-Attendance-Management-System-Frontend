@@ -89,50 +89,146 @@
 .rp-Cancelled {
   background: #777b8b;
 }
-.rp-bars {
-  display: flex;
-  overflow-x: auto;
-  padding-top: 12px;
-  gap: 8px;
+.rp-legend strong {
+  color: #18181b;
+  font-weight: 650;
 }
-.rp-bar-group {
-  display: grid;
-  gap: 5px;
-  justify-items: center;
-  min-width: 74px;
-  flex: 1;
+/* Lượt theo trạng thái: horizontal stacked bars, one row per group. */
+.rp-status-card {
+  grid-template-rows: auto auto 1fr;
+}
+.rp-hbars {
   position: relative;
+  align-self: center;
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
 }
-.rp-bar {
-  display: flex;
-  flex-direction: column-reverse;
-  align-self: end;
-  width: 34px;
-  height: 124px;
-  border-bottom: 1px solid #a6a9b5;
+.rp-hbar-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 9rem) minmax(0, 1fr) 3.25rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
 }
-.rp-bar-label {
-  display: block;
-  max-width: 95px;
+.rp-hbar-grid {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  border-left: 1px dashed #dbdce4;
+  pointer-events: none;
+}
+.rp-hbar-name {
+  font-size: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12px;
 }
-.rp-tooltip {
+.rp-hbar-track {
+  position: relative;
+  display: flex;
+  height: 24px;
+}
+.rp-hbar-seg {
+  position: relative;
+  flex: none;
+  height: 100%;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-right: 2px solid #fff;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.rp-hbar-seg:first-of-type {
+  border-radius: 4px 0 0 4px;
+}
+.rp-hbar-seg:last-of-type {
+  border-right: 0;
+  border-radius: 0 4px 4px 0;
+}
+.rp-hbar-seg:only-of-type {
+  border-radius: 4px;
+}
+.rp-hbar-seg:hover {
+  filter: brightness(1.12);
+}
+.rp-hbar-seg:focus-visible {
+  outline: 2px solid #6557c9;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.rp-hbar-seg:disabled {
+  cursor: default;
+}
+.rp-hbar-value {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+.rp-hbar-tip {
   display: none;
   position: absolute;
-  inset: 0 0 auto;
+  bottom: calc(100% + 8px);
+  gap: 2px;
   background: #fff;
   border: 1px solid #dbdce4;
-  padding: 4px;
-  font-size: 10px;
-  z-index: 1;
-  overflow-wrap: anywhere;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: #5b606d;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(24 24 27 / 10%);
+  z-index: 2;
+  pointer-events: none;
 }
-.rp-bar-group:hover .rp-tooltip,
-.rp-bar-group:focus-visible .rp-tooltip {
-  display: block;
+.rp-hbar-tip strong {
+  color: #18181b;
+  font-size: 13px;
+}
+.rp-tip-start {
+  left: 0;
+}
+.rp-tip-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.rp-tip-end {
+  right: 0;
+}
+.rp-hbar-seg:hover .rp-hbar-tip,
+.rp-hbar-seg:focus-visible .rp-hbar-tip {
+  display: grid;
+}
+.rp-hbar-total {
+  font-size: 14px;
+  font-weight: 650;
+  text-align: right;
+}
+.rp-hbar-axis {
+  min-height: 22px;
+  font-size: 11px;
+  color: #5b606d;
+}
+.rp-hbar-axis .rp-hbar-total {
+  font-size: 11px;
+  font-weight: 400;
+}
+.rp-hbar-ticks {
+  position: relative;
+  height: 16px;
+}
+.rp-hbar-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
 }
 .rp-trend-range {
   margin-top: -8px;
@@ -269,6 +365,10 @@
   }
   .rp-trend-stats dd {
     font-size: 15px;
+  }
+  .rp-hbar-row {
+    grid-template-columns: minmax(64px, 6.5rem) minmax(0, 1fr) 2.75rem;
+    gap: 8px;
   }
   .rp-dialog {
     width: 100%;

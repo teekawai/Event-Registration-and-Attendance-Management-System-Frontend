@@ -11,6 +11,7 @@ import {
   type RequestState,
   type Tokens,
 } from "../api/tokens.server";
+import auth from "../i18n/messages/auth";
 import common from "../i18n/messages/common";
 import { langOf, tFor } from "../i18n/lang.server";
 import { ManagementError, type Actor } from "../management/contracts";
@@ -201,7 +202,7 @@ export async function signIn(
     const user = mock.authenticate(email, password);
     return user
       ? mock.startSession(request, user)
-      : { status: 401, message: "Email hoặc mật khẩu không đúng" };
+      : { status: 401, message: tFor(request, auth).badCredentials };
   }
   try {
     const auth = await api<AuthResponse>("/auth/login", {
@@ -224,7 +225,7 @@ export async function signUp(
     const user = mock.registerParticipant(input.email, input.password, input.fullName, input.phone);
     return user
       ? mock.startSession(request, user)
-      : { status: 409, errors: { email: "Email đã được sử dụng." } };
+      : { status: 409, errors: { email: tFor(request, auth).emailTaken } };
   }
   try {
     const auth = await api<AuthResponse>("/auth/register", {

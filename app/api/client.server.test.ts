@@ -50,6 +50,16 @@ describe("problemError", () => {
     expect(error.problem?.xmlErrors?.[0].row).toBe(3);
   });
 
+  it("falls back to an English message per code or status", () => {
+    expect(problemError(403, null, "en").message).toBe("You do not have permission to do this.");
+    expect(problemError(500, { title: "Lỗi" } as never, "en").message).toBe(
+      "The server could not process the request.",
+    );
+    expect(problemError(422, { code: "constructor", title: "x" } as never, "en").message).toBe(
+      "This action is not valid for the current status.",
+    );
+  });
+
   it("falls back to a Vietnamese message per status", () => {
     expect(problemError(403, null).message).toBe("Bạn không có quyền thực hiện thao tác này.");
     expect(problemError(500, null).code).toBeUndefined();
@@ -78,6 +88,65 @@ describe("api", () => {
       status: 409,
       code: "ALREADY_REGISTERED",
       message: "Bạn đã đăng ký phiên này.",
+    });
+  });
+
+  const conflict = () =>
+    json(
+      { status: 409, code: "ALREADY_REGISTERED", title: "Bạn đã đăng ký phiên này." },
+      409,
+      "application/problem+json",
+    );
+  const inLang = <T>(lang: "vi" | "en", work: () => Promise<T>) =>
+    runWithRequestState(newRequestState(null, false, "/", lang), work);
+
+  it("shows the English message by code when the request language is English", async () => {
+    fetchMock.mockResolvedValueOnce(conflict());
+    const error = await inLang("en", () =>
+      api("/sessions/1/registrations", { method: "POST" }).catch((caught: unknown) => caught),
+    );
+    expect(error).toMatchObject({
+      status: 409,
+      code: "ALREADY_REGISTERED",
+      message: "You have already registered for this session.",
+    });
+  });
+
+  it("falls back to the status message in English and keeps field errors verbatim", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          status: 409,
+          code: "SOMETHING_NEW",
+          title: "Trùng.",
+          errors: { email: ["Email đã dùng."] },
+        },
+        409,
+        "application/problem+json",
+      ),
+    );
+    const error = await inLang("en", () =>
+      api("/users", { method: "POST" }).catch((caught: unknown) => caught),
+    );
+    expect(error).toMatchObject({
+      message: "The data is duplicated or still in use.",
+      fields: { email: "Email đã dùng." },
+    });
+  });
+
+  it("keeps the Vietnamese title in Vietnamese", async () => {
+    fetchMock.mockResolvedValueOnce(conflict());
+    const error = await inLang("vi", () =>
+      api("/sessions/1/registrations", { method: "POST" }).catch((caught: unknown) => caught),
+    );
+    expect(error).toMatchObject({ message: "Bạn đã đăng ký phiên này." });
+  });
+
+  it("reports network failures in the request language", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(inLang("en", () => api("/events"))).rejects.toMatchObject({
+      code: "NETWORK_ERROR",
+      message: expect.stringContaining("Could not reach"),
     });
   });
 

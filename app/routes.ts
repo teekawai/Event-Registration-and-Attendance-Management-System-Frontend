@@ -7,6 +7,7 @@ export default [
     route("register", "routes/register.tsx"),
   ]),
   route("logout", "routes/logout.tsx"),
+  route("language", "routes/language.tsx"),
   route("403", "routes/forbidden.tsx"),
   route("report-files/:kind", "routes/report-download.tsx"),
   route("report-import/:eventId", "routes/report-import.tsx"),

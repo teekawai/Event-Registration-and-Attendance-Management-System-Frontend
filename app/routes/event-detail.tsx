@@ -2,13 +2,20 @@ import { data, isRouteErrorResponse } from "react-router";
 import { currentSession, requireRole } from "../auth/session.server";
 import PublicEventMain from "../components/public-event/PublicEventMain";
 import RouteError from "../components/sharedcomponents/RouteError";
+import { clientLang } from "../i18n/lang";
+import { tFor } from "../i18n/lang.server";
+import common from "../i18n/messages/common";
+import publicText from "../i18n/messages/public";
+import { metaT } from "../i18n/meta";
+import { useT } from "../i18n/useT";
 import { loadManagement, mutate, noStore } from "../management/route.server";
 import { registrationGateway } from "../registration/gateway.server";
 import type { Route } from "./+types/event-detail";
 
 export const headers = noStore;
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: (loaderData?.detail.event.name ?? "Sự kiện") + " | SEvent" }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const name = loaderData?.detail.event.name ?? metaT(matches, publicText).eventFallbackTitle;
+  return [{ title: name + " | SEvent" }];
 }
 
 export function loader({ request, params }: Route.LoaderArgs) {
@@ -31,7 +38,8 @@ export async function action({ request, url }: Route.ActionArgs) {
     });
   } catch (error) {
     if (error instanceof Response) throw error;
-    return data({ message: "Chưa thể đăng ký. Vui lòng thử lại.", status: 503 }, { status: 503 });
+    const message = tFor(request, publicText).registerFailed;
+    return data({ message, status: 503 }, { status: 503 });
   }
 }
 
@@ -42,16 +50,18 @@ export async function clientAction({ serverAction }: Route.ClientActionArgs) {
     return await serverAction();
   } catch (error) {
     if (error instanceof Response || isRouteErrorResponse(error)) throw error;
-    return { message: "Chưa thể đăng ký. Vui lòng thử lại.", status: 503 };
+    return { message: publicText[clientLang()].registerFailed, status: 503 };
   }
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const t = useT(publicText);
+  const c = useT(common);
   return (
     <RouteError
       error={error}
-      notFoundTitle="Không tìm thấy sự kiện"
-      back={{ to: "/events", label: "Về danh sách sự kiện" }}
+      notFoundTitle={t.eventNotFound}
+      back={{ to: "/events", label: c.toEventList }}
     />
   );
 }

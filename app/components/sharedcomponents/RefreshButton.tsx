@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useRevalidator } from "react-router";
+import common from "../../i18n/messages/common";
+import { useT } from "../../i18n/useT";
 
 const minimumGap = 5_000;
 
@@ -29,14 +31,15 @@ export function useRefreshOnReturn() {
 // "Làm mới" button; also wires the refresh-on-return behaviour for the page that shows it.
 export default function RefreshButton() {
   const { state, revalidate } = useRefreshOnReturn();
+  const t = useT(common);
   const busy = state === "loading";
   return (
     <div className="mg-refresh">
       <button type="button" className="mg-btn" onClick={() => void revalidate()} disabled={busy}>
-        {busy ? "Đang làm mới…" : "Làm mới"}
+        {busy ? t.refreshing : t.refresh}
       </button>
       <span className="mg-hint" aria-live="polite">
-        {busy ? "Đang tải lại dữ liệu…" : ""}
+        {busy ? t.reloadingData : ""}
       </span>
     </div>
   );

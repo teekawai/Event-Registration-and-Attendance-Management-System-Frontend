@@ -1,20 +1,24 @@
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { Form, Link, useFetcher, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
-import { statuses, type Page, type Status } from "../../management/contracts";
+import common from "../../i18n/messages/common";
+import { useLang, useT } from "../../i18n/useT";
+import { statusLabels, type Page, type Status } from "../../management/contracts";
 
 export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return <header className="mg-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</header>;
 }
 
 export function StatusBadge({ status }: { status: Status }) {
-  return <span className={"mg-badge mg-" + status}>{statuses[status]}</span>;
+  const lang = useLang();
+  return <span className={"mg-badge mg-" + status}>{statusLabels[lang][status]}</span>;
 }
 
-export function Table({ headers, children, empty = "Không có dữ liệu." }: { headers: ReactNode[]; children?: ReactNode; empty?: ReactNode }) {
+export function Table({ headers, children, empty }: { headers: ReactNode[]; children?: ReactNode; empty?: ReactNode }) {
+  const t = useT(common);
   return (
-    <div className="mg-table" role="region" aria-label="Bảng dữ liệu" tabIndex={0}>
+    <div className="mg-table" role="region" aria-label={t.tableRegion} tabIndex={0}>
       <table><thead><tr>{headers.map((cell, index) => <th scope="col" key={index}>{cell}</th>)}</tr></thead>
-        <tbody>{children || <tr><td colSpan={headers.length}>{empty}</td></tr>}</tbody>
+        <tbody>{children || <tr><td colSpan={headers.length}>{empty ?? t.noData}</td></tr>}</tbody>
       </table>
     </div>
   );
@@ -26,8 +30,9 @@ export function FilterBar({ children, hasSort = false, submitButton = true }: { 
   const [params] = useSearchParams();
   const submit = useSubmit();
   const { state } = useNavigation();
+  const t = useT(common);
   return (
-    <Form className="mg-filters" method="get" key={params.toString()} aria-label="Bộ lọc"
+    <Form className="mg-filters" method="get" key={params.toString()} aria-label={t.filters}
       onChange={event => {
         if (event.target instanceof HTMLSelectElement || (event.target instanceof HTMLInputElement && event.target.type === "date")) {
           submit(event.currentTarget, { replace: true });
@@ -42,37 +47,39 @@ export function FilterBar({ children, hasSort = false, submitButton = true }: { 
       {!hasSort && params.has("sort") && <input type="hidden" name="sort" value={params.get("sort") ?? ""} />}
       {params.has("pageSize") && <input type="hidden" name="pageSize" value={params.get("pageSize") ?? ""} />}
       {children}
-      {submitButton && <button className="mg-btn" type="submit" disabled={state !== "idle"}>Lọc</button>}
-      {Array.from(params.keys()).some(key => !["sort", "page", "pageSize", "reg"].includes(key)) && <Link className="mg-link" to="?">Xóa bộ lọc</Link>}
+      {submitButton && <button className="mg-btn" type="submit" disabled={state !== "idle"}>{t.filterSubmit}</button>}
+      {Array.from(params.keys()).some(key => !["sort", "page", "pageSize", "reg"].includes(key)) && <Link className="mg-link" to="?">{t.clearFilters}</Link>}
     </Form>
   );
 }
 
 export function SortLink({ field, children, defaultSort }: { field: string; children: ReactNode; defaultSort: string }) {
   const [params] = useSearchParams();
+  const t = useT(common);
   const current = params.get("sort") ?? defaultSort;
   const next = new URLSearchParams(params);
   next.delete("page");
   next.set("sort", current === field ? "-" + field : field);
-  return <Link to={"?" + next} className="mg-sort" aria-label={String(children) + (current === field ? ", đang tăng dần" : current === "-" + field ? ", đang giảm dần" : ", sắp xếp")}>
+  return <Link to={"?" + next} className="mg-sort" aria-label={String(children) + (current === field ? ", " + t.sortAscending : current === "-" + field ? ", " + t.sortDescending : ", " + t.sortBy)}>
     {children}{current === field ? " ↑" : current === "-" + field ? " ↓" : ""}
   </Link>;
 }
 
 export function Pagination({ page, noun }: { page: Page<unknown>; noun: string }) {
   const [params] = useSearchParams();
+  const t = useT(common);
   const last = Math.max(1, Math.ceil(page.total / page.pageSize));
   const firstRow = page.total ? (page.page - 1) * page.pageSize + 1 : 0;
   const lastRow = Math.min(page.total, page.page * page.pageSize);
   const indexes = Array.from({ length: last }, (_, index) => index + 1)
     .filter(index => index === 1 || index === last || Math.abs(index - page.page) <= 1);
   return <footer className="mg-pages">
-    <span>{firstRow}–{lastRow} trong {page.total} {noun}</span>
-    <nav aria-label="Phân trang">
+    <span>{t.pageRange(firstRow, lastRow, page.total, noun)}</span>
+    <nav aria-label={t.pagination}>
       {indexes.map(index => {
         const query = new URLSearchParams(params);
         query.set("page", String(index));
-        return <Link key={index} to={"?" + query} aria-label={`Trang ${index}`} aria-current={index === page.page ? "page" : undefined}>{index}</Link>;
+        return <Link key={index} to={"?" + query} aria-label={t.pageN(index)} aria-current={index === page.page ? "page" : undefined}>{index}</Link>;
       })}
     </nav>
   </footer>;
@@ -118,6 +125,7 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
   const dialog = useRef<HTMLDialogElement>(null);
   const lastFeedback = useRef<ActionFeedback | undefined>(undefined);
   const titleId = useId();
+  const t = useT(common);
   const busy = fetcher.state !== "idle";
   useEffect(() => {
     const element = dialog.current;
@@ -148,8 +156,8 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
       <div className="mg-form-stack">{children(fetcher.data?.fields ?? {})}</div>
       {fetcher.data?.message && !fetcher.data.ok && <p className="mg-error" role="alert">{fetcher.data.message}</p>}
       <div className="mg-dialog-actions">
-        <button type="button" className="mg-btn" onClick={close} disabled={busy}>{dismiss ?? (destructive ? "Giữ lại" : "Hủy")}</button>
-        <button className={"mg-btn " + (destructive ? "mg-danger" : "mg-primary")} type="submit" disabled={busy}>{busy ? "Đang lưu…" : submit}</button>
+        <button type="button" className="mg-btn" onClick={close} disabled={busy}>{dismiss ?? (destructive ? t.keep : t.cancel)}</button>
+        <button className={"mg-btn " + (destructive ? "mg-danger" : "mg-primary")} type="submit" disabled={busy}>{busy ? t.saving : submit}</button>
       </div>
     </fetcher.Form>
   </dialog>;

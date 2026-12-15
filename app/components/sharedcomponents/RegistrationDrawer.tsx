@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef } from "react";
 import { useNavigate } from "react-router";
-import { registrationStatuses } from "../../registration/contracts";
+import publicText from "../../i18n/messages/public";
+import { useLang, useT } from "../../i18n/useT";
+import { registrationStatusLabels } from "../../registration/contracts";
 import type { RegistrationDrawerData } from "../../registration/drawer.server";
 import { vnClock, vnDate, vnTimeRange } from "../../registration/format";
 import RegistrationBadge from "./RegistrationBadge";
-
-const sources = { Web: "Web", XmlImport: "Nhập XML" } as const;
 
 /**
  * "Chi tiết đăng ký" (FR-OR-07), shared by the Organiser/Admin registrations tab and the
@@ -19,6 +19,8 @@ export default function RegistrationDrawer({
   data: RegistrationDrawerData;
   closeHref: string;
 }) {
+  const t = useT(publicText);
+  const statusLabels = registrationStatusLabels[useLang()];
   const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const titleId = useId();
@@ -50,7 +52,7 @@ export default function RegistrationDrawer({
     >
       <header className="mg-sheet-head">
         <div>
-          <h2 id={titleId}>Chi tiết đăng ký</h2>
+          <h2 id={titleId}>{t.drawerTitle}</h2>
           {detail && (
             <p className="mg-sheet-code">
               <strong>{detail.code}</strong>
@@ -59,7 +61,7 @@ export default function RegistrationDrawer({
           )}
         </div>
         <button type="button" className="mg-btn" onClick={close}>
-          Đóng
+          {t.close}
         </button>
       </header>
       {error || !detail ? (
@@ -70,7 +72,7 @@ export default function RegistrationDrawer({
         <>
           <dl className="mg-sheet-details">
             <div>
-              <dt>Người đăng ký</dt>
+              <dt>{t.registrant}</dt>
               <dd>{detail.fullName}</dd>
             </div>
             <div>
@@ -79,12 +81,12 @@ export default function RegistrationDrawer({
             </div>
             {detail.phone && (
               <div>
-                <dt>Số điện thoại</dt>
+                <dt>{t.phone}</dt>
                 <dd>{detail.phone}</dd>
               </div>
             )}
             <div>
-              <dt>Phiên</dt>
+              <dt>{t.session}</dt>
               <dd>
                 {detail.session.title}
                 <br />
@@ -96,22 +98,21 @@ export default function RegistrationDrawer({
               </dd>
             </div>
             <div>
-              <dt>Sự kiện</dt>
+              <dt>{t.event}</dt>
               <dd>{detail.event.name}</dd>
             </div>
             <div>
-              <dt>Nguồn</dt>
-              <dd>{sources[detail.source]}</dd>
+              <dt>{t.source}</dt>
+              <dd>{t.sources[detail.source]}</dd>
             </div>
           </dl>
-          <h3 className="mg-sheet-subtitle">Lịch sử trạng thái</h3>
+          <h3 className="mg-sheet-subtitle">{t.statusHistory}</h3>
           <ol className="mg-history">
             {detail.history.map((change, index) => (
               <li key={index}>
                 <time dateTime={change.at}>{at(change.at)}</time>
                 <strong>
-                  {change.from ? registrationStatuses[change.from] : "—"} →{" "}
-                  {registrationStatuses[change.to]}
+                  {change.from ? statusLabels[change.from] : "—"} → {statusLabels[change.to]}
                 </strong>
                 <span>{change.by}</span>
                 {change.note && <span className="mg-hint">{change.note}</span>}

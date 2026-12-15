@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher, useRevalidator } from "react-router";
 import type { Role } from "../../auth/auth";
+import common from "../../i18n/messages/common";
+import publicText from "../../i18n/messages/public";
+import { useT } from "../../i18n/useT";
 import type { PublicSession, RegisterResult } from "../../registration/contracts";
 import { vnTimeRange } from "../../registration/format";
 import type { ActionFeedback } from "../sharedcomponents/ManagementUI";
@@ -8,41 +11,48 @@ import RegistrationBadge from "../sharedcomponents/RegistrationBadge";
 
 type RegisterFeedback = ActionFeedback & { result?: RegisterResult };
 
-const myRegistrations = (
-  <Link className="mg-link" to="/me/registrations">
-    Đăng ký của tôi
-  </Link>
-);
+function MyRegistrationsLink() {
+  const c = useT(common);
+  return (
+    <Link className="mg-link" to="/me/registrations">
+      {c.myRegistrations}
+    </Link>
+  );
+}
 
-// 409 ALREADY_REGISTERED: point straight at "Đăng ký của tôi" — focused, so one Enter opens it.
+// 409 ALREADY_REGISTERED: point straight at "My registrations" — focused, so one Enter opens it.
 function AlreadyRegistered() {
+  const t = useT(publicText);
+  const c = useT(common);
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => link.current?.focus(), []);
   return (
     <div className="mg-error pb-already">
-      <span>Bạn đã đăng ký phiên này</span>
+      <span>{t.alreadyRegistered}</span>
       <Link ref={link} className="mg-btn mg-primary" to="/me/registrations">
-        Đăng ký của tôi
+        {c.myRegistrations}
       </Link>
     </div>
   );
 }
 
 function Result({ feedback }: { feedback: RegisterFeedback }) {
+  const t = useT(publicText);
   const { result } = feedback;
   if (feedback.code === "ALREADY_REGISTERED") return <AlreadyRegistered />;
   if (result?.status === "Confirmed") {
     return (
       <p className="mg-success">
-        Đã xác nhận{result.sessionTitle && ` · ${result.sessionTitle}`} · Mã{" "}
-        <strong className="pb-code-inline">{result.code}</strong>. {myRegistrations}
+        {t.confirmed}
+        {result.sessionTitle && ` · ${result.sessionTitle}`} · {t.code}{" "}
+        <strong className="pb-code-inline">{result.code}</strong>. <MyRegistrationsLink />
       </p>
     );
   }
   if (result) {
     return (
       <p className="mg-success pb-waitlisted">
-        Bạn ở danh sách chờ, số thứ tự {result.waitlistPosition}. {myRegistrations}
+        {t.waitlistedAt(result.waitlistPosition)} <MyRegistrationsLink />
       </p>
     );
   }
@@ -60,6 +70,7 @@ export default function SessionCard({
   role: Role | null;
   highlighted: boolean;
 }) {
+  const t = useT(publicText);
   const fetcher = useFetcher<RegisterFeedback>({ key: `register-${session.id}` });
   const { revalidate } = useRevalidator();
   const busy = fetcher.state !== "idle";
@@ -85,7 +96,7 @@ export default function SessionCard({
   );
   const titleId = `session-${session.id}-title`;
   const returnTo = encodeURIComponent(`/events/${eventId}?session=${session.id}`);
-  const label = full ? "Vào danh sách chờ" : "Đăng ký";
+  const label = full ? t.joinWaitlist : t.register;
 
   let action;
   if (mine) {
@@ -93,13 +104,13 @@ export default function SessionCard({
       <div className="pb-mine">
         <RegistrationBadge status={mine.status} position={mine.waitlistPosition} />
         <span>
-          Mã <strong className="pb-code-inline">{mine.code}</strong>
+          {t.code} <strong className="pb-code-inline">{mine.code}</strong>
         </span>
-        {myRegistrations}
+        <MyRegistrationsLink />
       </div>
     );
   } else if (role && role !== "Participant") {
-    action = <p className="pb-note">Chỉ người tham dự được đăng ký</p>;
+    action = <p className="pb-note">{t.onlyParticipants}</p>;
   } else if (!session.registrationOpen) {
     action = (
       <>
@@ -113,9 +124,9 @@ export default function SessionCard({
     action = (
       <>
         <Link className="mg-btn mg-primary" to={`/login?returnTo=${returnTo}`}>
-          Đăng nhập để đăng ký
+          {t.loginToRegister}
         </Link>
-        {full && <p className="pb-note">Phiên đã đầy, bạn sẽ vào danh sách chờ</p>}
+        {full && <p className="pb-note">{t.fullWaitlistNote}</p>}
       </>
     );
   } else {
@@ -123,7 +134,7 @@ export default function SessionCard({
       <fetcher.Form method="post">
         <input type="hidden" name="sessionId" value={session.id} />
         <button type="submit" className="mg-btn mg-primary" disabled={locked}>
-          {busy ? "Đang gửi…" : label}
+          {busy ? t.sending : label}
         </button>
       </fetcher.Form>
     );
@@ -146,7 +157,7 @@ export default function SessionCard({
         </p>
       </div>
       <p className="pb-session-seats">
-        {full ? "Hết chỗ" : `Còn ${session.seatsLeft} chỗ`} · {session.waitlistCount} người chờ
+        {full ? t.full : t.seatsLeft(session.seatsLeft)} · {t.waitlistCount(session.waitlistCount)}
       </p>
       <div className="pb-session-action">{action}</div>
       <div className="pb-session-result" aria-live="polite" ref={result} tabIndex={-1}>

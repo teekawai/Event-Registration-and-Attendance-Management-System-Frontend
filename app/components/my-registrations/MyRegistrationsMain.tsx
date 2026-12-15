@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { registrationStatuses, type MyRegistration } from "../../registration/contracts";
+import common from "../../i18n/messages/common";
+import publicText from "../../i18n/messages/public";
+import { useLang, useT } from "../../i18n/useT";
+import { registrationStatusLabels, type MyRegistration } from "../../registration/contracts";
 import { vnDate, vnTimeRange } from "../../registration/format";
 import type { Route } from "../../routes/+types/my-registrations";
 import { ActionDialog, FilterBar, PageHeading } from "../sharedcomponents/ManagementUI";
@@ -9,19 +12,17 @@ import RegistrationBadge from "../sharedcomponents/RegistrationBadge";
 import RegistrationDrawer from "../sharedcomponents/RegistrationDrawer";
 import FeedbackDialog from "../outcomes/FeedbackDialog";
 
-const sorts = [
-  ["sessionStartAt", "Giờ phiên sớm nhất"],
-  ["-sessionStartAt", "Giờ phiên muộn nhất"],
-  ["-registeredAt", "Đăng ký gần nhất"],
-  ["registeredAt", "Đăng ký sớm nhất"],
-] as const;
+const sorts = ["sessionStartAt", "-sessionStartAt", "-registeredAt", "registeredAt"] as const;
 
 export default function MyRegistrationsMain({
   loaderData,
 }: Pick<Route.ComponentProps, "loaderData">) {
+  const t = useT(publicText);
+  const c = useT(common);
+  const statusLabels = registrationStatusLabels[useLang()];
   const { items, events, total, drawer } = loaderData;
   const [params] = useSearchParams();
-  // The registration code opens the shared "Chi tiết đăng ký" drawer through `?reg=`.
+  // The registration code opens the shared registration details drawer through `?reg=`.
   const withReg = (id: number | null) => {
     const next = new URLSearchParams(params);
     if (id === null) next.delete("reg");
@@ -31,7 +32,7 @@ export default function MyRegistrationsMain({
   const [cancelling, setCancelling] = useState<MyRegistration>();
   const [reviewing, setReviewing] = useState<MyRegistration>();
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
-  // The "Hủy lượt" button disappears after cancelling; move focus to the outcome instead.
+  // The cancel button disappears after cancelling; move focus to the outcome instead.
   // This runs after the dialog's own cleanup has returned focus to the trigger.
   const noticeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -40,8 +41,8 @@ export default function MyRegistrationsMain({
   return (
     <>
       <PageHeading
-        title="Đăng ký của tôi"
-        description="Theo dõi mã đăng ký, vị trí chờ và lịch các phiên của bạn."
+        title={c.myRegistrations}
+        description={t.myRegistrationsIntro}
         action={<RefreshButton />}
       />
       <div aria-live="polite" ref={noticeRef} tabIndex={-1} className="pb-notice">
@@ -49,16 +50,16 @@ export default function MyRegistrationsMain({
       </div>
       {total > 0 && (
         <FilterBar hasSort submitButton={false}>
-          <select name="status" defaultValue={params.get("status") ?? ""} aria-label="Trạng thái">
-            <option value="">Tất cả trạng thái</option>
-            {Object.entries(registrationStatuses).map(([value, label]) => (
+          <select name="status" defaultValue={params.get("status") ?? ""} aria-label={t.status}>
+            <option value="">{t.allStatuses}</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </select>
-          <select name="eventId" defaultValue={params.get("eventId") ?? ""} aria-label="Sự kiện">
-            <option value="">Tất cả sự kiện</option>
+          <select name="eventId" defaultValue={params.get("eventId") ?? ""} aria-label={t.event}>
+            <option value="">{t.allEvents}</option>
             {events.map((event) => (
               <option key={event.id} value={event.id}>
                 {event.name}
@@ -68,11 +69,11 @@ export default function MyRegistrationsMain({
           <select
             name="sort"
             defaultValue={params.get("sort") ?? "sessionStartAt"}
-            aria-label="Sắp xếp"
+            aria-label={t.sort}
           >
-            {sorts.map(([value, label]) => (
+            {sorts.map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t.mySorts[value]}
               </option>
             ))}
           </select>
@@ -95,24 +96,24 @@ export default function MyRegistrationsMain({
                 <RegistrationBadge status={item.status} position={item.waitlistPosition} />
               </div>
               <div className="pb-code">
-                <span>Mã đăng ký</span>
+                <span>{t.registrationCode}</span>
                 <strong>
                   <Link
                     className="pb-code-link"
                     to={withReg(item.id)}
                     preventScrollReset
                     data-reg={item.id}
-                    title="Xem chi tiết đăng ký"
+                    title={t.viewDetails}
                   >
                     {item.code}
                   </Link>
                 </strong>
               </div>
               <div className="pb-registration-action">
-                {item.canFeedback && <button type="button" className="mg-btn mg-primary" onClick={() => setReviewing(item)}>Đánh giá</button>}
+                {item.canFeedback && <button type="button" className="mg-btn mg-primary" onClick={() => setReviewing(item)}>{t.review}</button>}
                 {item.canCancel && (
                   <button type="button" className="mg-btn" onClick={() => setCancelling(item)}>
-                    Hủy lượt
+                    {t.cancelRegistration}
                   </button>
                 )}
               </div>
@@ -121,16 +122,16 @@ export default function MyRegistrationsMain({
         </ul>
       ) : total ? (
         <section className="pb-state pb-list" role="status">
-          <h2>Không có lượt đăng ký phù hợp</h2>
+          <h2>{t.noMatch}</h2>
           <Link className="mg-btn" to="?">
-            Xóa bộ lọc
+            {c.clearFilters}
           </Link>
         </section>
       ) : (
         <section className="pb-state" role="status">
-          <h2>Bạn chưa đăng ký phiên nào</h2>
+          <h2>{t.noneYet}</h2>
           <Link className="mg-btn mg-primary" to="/events">
-            Khám phá sự kiện
+            {t.exploreEvents}
           </Link>
         </section>
       )}
@@ -141,17 +142,17 @@ export default function MyRegistrationsMain({
         onOutcome={(ok, text) => setNotice({ ok, text })} />}
       {cancelling && (
         <ActionDialog
-          title={`Hủy lượt ${cancelling.sessionTitle}?`}
+          title={t.cancelTitle(cancelling.sessionTitle)}
           intent="cancel"
-          submit="Xác nhận hủy"
-          dismiss="Giữ đăng ký"
+          submit={t.confirmCancel}
+          dismiss={t.keepRegistration}
           destructive
           close={() => setCancelling(undefined)}
-          onSuccess={(text) => setNotice({ ok: true, text: text ?? "Đã hủy lượt đăng ký" })}
+          onSuccess={(text) => setNotice({ ok: true, text: text ?? t.cancelledNotice })}
           // 403/422 make this cancellation obsolete: close it and explain on the page.
           onFailure={(feedback) => {
             if (feedback.status !== 403 && feedback.status !== 422) return false;
-            setNotice({ ok: false, text: feedback.message ?? "Không thể hủy lượt này." });
+            setNotice({ ok: false, text: feedback.message ?? t.cannotCancel });
             return true;
           }}
         >
@@ -164,8 +165,8 @@ export default function MyRegistrationsMain({
               </p>
               <p>
                 {cancelling.status === "Confirmed"
-                  ? "Bạn sẽ mất chỗ đã xác nhận."
-                  : "Bạn sẽ rời danh sách chờ."}
+                  ? t.losesSeat
+                  : t.leavesWaitlist}
               </p>
             </>
           )}

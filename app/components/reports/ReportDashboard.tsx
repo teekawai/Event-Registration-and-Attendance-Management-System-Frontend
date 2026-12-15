@@ -7,7 +7,6 @@ import {
   reportStatuses,
   type Kpis,
   type Option,
-  type Rates,
   type Report,
   type ReportDetail,
   type ReportFilter,
@@ -23,10 +22,16 @@ export type ReportScreen = {
   detailError?: string;
   error?: string;
 };
-const statuses = ["total", ...reportStatuses] as const;
-type DrillStatus = (typeof statuses)[number];
-const labelFor = (status: (typeof statuses)[number]) =>
-  status === "total" ? "Tổng lượt đăng ký" : registrationStatuses[status];
+type DrillStatus = "total" | (typeof reportStatuses)[number];
+// Labels of the dashboard (table headers, drill-down title). `total` is every status except
+// Cancelled (report-spec.md mục 3), shown as "Đăng ký thực tế"; a Confirmed row has a seat
+// but has not been checked in yet.
+const labelFor = (status: DrillStatus) =>
+  status === "total"
+    ? "Đăng ký thực tế"
+    : status === "Confirmed"
+      ? "Chưa điểm danh"
+      : registrationStatuses[status];
 const number = new Intl.NumberFormat("vi-VN");
 const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
 const rating = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -34,32 +39,62 @@ const rating = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const showRate = (value: number | null) => (value === null ? "–" : percent.format(value));
 const showRating = (value: number | null) => (value === null ? "–" : rating.format(value));
 const showCount = (value: number | null) => (value === null ? "–" : number.format(value));
+const sumOf = (groups: ReportGroup[], status: (typeof reportStatuses)[number]) =>
+  groups.reduce((sum, group) => sum + group[status], 0);
 
-// The eight KPIs of FR-AD-08 and report-spec.md mục 3.
-const kpiCards: [label: string, value: (kpis: Kpis) => string][] = [
-  ["Tổng lượt đăng ký", (kpis) => number.format(kpis.totalRegistrations)],
-  ["Tỷ lệ có mặt", (kpis) => showRate(kpis.attendanceRate)],
-  ["Tỷ lệ hủy", (kpis) => showRate(kpis.cancellationRate)],
-  ["Tỷ lệ lấp đầy", (kpis) => showRate(kpis.fillRate)],
-  ["Nhu cầu vượt (đang chờ)", (kpis) => number.format(kpis.waitlisted)],
-  ["Điểm đánh giá TB", (kpis) => showRating(kpis.averageRating)],
-  ["Số vắng mặt", (kpis) => number.format(kpis.absent)],
-  ["Chứng nhận đã cấp", (kpis) => number.format(kpis.certificatesIssued)],
-];
-// Non-drillable columns of each row (report-spec.md mục 4.1, 4.3).
-const rowMetrics: [label: string, value: (group: ReportGroup) => string][] = [
-  ["Sức chứa", (group) => number.format(group.capacity)],
-  ...(
+// Summary block (chốt với chủ dự án 15/12): two cards. "Lượt đăng ký" splits all /
+// cancelled / actual registrations, then breaks the actual ones (N − X, report-spec.md mục 3)
+// into attended, absent, waitlisted and, while some session is not finalised, not checked in,
+// so the second row adds up to "Đăng ký thực tế". Rates, fill rate and per-group numbers stay
+// in the table. Counts the `kpis` of #53 lacks are summed from the rows: each session belongs
+// to exactly one group, so the rows add up to the whole scope (report-spec.md mục 4.1).
+type Cell = [label: string, value: string];
+function registrationRows(kpis: Kpis, groups: ReportGroup[]): Cell[][] {
+  const cancelled = sumOf(groups, "Cancelled");
+  const notCheckedIn = sumOf(groups, "Confirmed");
+  return [
     [
-      ["Tỷ lệ có mặt", "attendanceRate"],
-      ["Tỷ lệ hủy", "cancellationRate"],
-      ["Tỷ lệ lấp đầy", "fillRate"],
-    ] as [string, keyof Omit<Rates, "averageRating">][]
-  ).map(([label, key]): [string, (group: ReportGroup) => string] => [
-    label,
-    (group) => showRate(group[key]),
-  ]),
-  ["Điểm đánh giá TB", (group) => showRating(group.averageRating)],
+      ["Tổng số đăng ký", number.format(kpis.totalRegistrations + cancelled)],
+      ["Đã hủy", number.format(cancelled)],
+      ["Đăng ký thực tế", number.format(kpis.totalRegistrations)],
+    ],
+    [
+      ["Có mặt", number.format(sumOf(groups, "Attended"))],
+      ["Vắng", number.format(kpis.absent)],
+      ["Đang chờ", number.format(kpis.waitlisted)],
+      ...(notCheckedIn > 0 ? [["Chưa điểm danh", number.format(notCheckedIn)] satisfies Cell] : []),
+    ],
+  ];
+}
+const outcomeCells = (kpis: Kpis): Cell[] => [
+  ["Điểm đánh giá trung bình", showRating(kpis.averageRating)],
+  ["Chứng nhận đã cấp", number.format(kpis.certificatesIssued)],
+];
+function KpiCells({ cells }: { cells: Cell[] }) {
+  return (
+    <dl className="rp-kpi-cells" data-cols={cells.length}>
+      {cells.map(([label, value]) => (
+        <div className="rp-kpi-cell" key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+// Clickable count columns of the table, in display order (report-spec.md mục 4.3).
+const countColumns: DrillStatus[] = [
+  "Cancelled",
+  "total",
+  "Confirmed",
+  "Attended",
+  "Absent",
+  "Waitlisted",
+];
+// Non-drillable columns of each row (report-spec.md mục 4.1).
+const rowMetrics: [label: string, value: (group: ReportGroup) => string][] = [
+  ["Tỷ lệ có mặt", (group) => showRate(group.attendanceRate)],
+  ["Tỷ lệ lấp đầy", (group) => showRate(group.fillRate)],
   ["Chứng nhận đã cấp", (group) => showCount(group.certificatesIssued)],
 ];
 
@@ -81,6 +116,10 @@ export default function ReportDashboard({
   const [lastReport, setLastReport] = useState(report);
   if (report && report !== lastReport) setLastReport(report);
   const displayed = report ?? lastReport;
+  // "Chưa điểm danh" only matters while some session in range is not finalised yet.
+  const columns = countColumns.filter(
+    (status) => status !== "Confirmed" || displayed?.groups.some((group) => group.Confirmed > 0),
+  );
 
   function apply(e: FormEvent<HTMLFormElement>) {
     const form = new FormData(e.currentTarget);
@@ -203,20 +242,29 @@ export default function ReportDashboard({
       )}
       {displayed && (
         <>
-          <dl className="rp-kpis">
-            {kpiCards.map(([label, value]) => (
-              <div className="mg-card" key={label}>
-                <dt>{label}</dt>
-                <dd>{value(displayed.kpis)}</dd>
+          <div className="rp-kpis">
+            <section className="mg-card rp-kpi-card" aria-labelledby="rp-kpi-registrations">
+              <h2 id="rp-kpi-registrations">Lượt đăng ký</h2>
+              {registrationRows(displayed.kpis, displayed.groups).map((cells) => (
+                <KpiCells key={cells[0][0]} cells={cells} />
+              ))}
+            </section>
+            <section className="mg-card rp-kpi-card" aria-labelledby="rp-kpi-outcomes">
+              <h2 id="rp-kpi-outcomes">Đánh giá và chứng nhận</h2>
+              <div className="rp-kpi-side">
+                {outcomeCells(displayed.kpis).map((cell) => (
+                  <KpiCells key={cell[0]} cells={[cell]} />
+                ))}
               </div>
-            ))}
-          </dl>
+            </section>
+          </div>
           <div className="mg-table rp-table" role="region" tabIndex={0} aria-label="Bảng tổng hợp">
             <table>
               <thead>
                 <tr>
                   <th scope="col">Nhóm</th>
-                  {statuses.map((status) => (
+                  <th scope="col">Tổng số đăng ký</th>
+                  {columns.map((status) => (
                     <th scope="col" key={status}>
                       {labelFor(status)}
                     </th>
@@ -229,16 +277,17 @@ export default function ReportDashboard({
                 </tr>
               </thead>
               <tbody>
-                  {displayed.groups.length ? (
-                    displayed.groups.map((group) => (
+                {displayed.groups.length ? (
+                  displayed.groups.map((group) => (
                     <tr key={group.id}>
                       <th scope="row">{group.label}</th>
-                      {statuses.map((status) => (
+                      <td>{number.format(group.total + group.Cancelled)}</td>
+                      {columns.map((status) => (
                         <td key={status}>
                           <button
                             type="button"
                             className="mg-link"
-                              disabled={busy || !report || group[status] === 0}
+                            disabled={busy || !report || group[status] === 0}
                             onClick={() => drill(group.id, status)}
                             aria-label={`${group.label}, ${labelFor(status)}, ${group[status]} lượt`}
                           >
@@ -253,7 +302,7 @@ export default function ReportDashboard({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={statuses.length + rowMetrics.length + 1}>Không có dữ liệu.</td>
+                    <td colSpan={columns.length + rowMetrics.length + 2}>Không có dữ liệu.</td>
                   </tr>
                 )}
               </tbody>

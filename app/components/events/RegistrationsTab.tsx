@@ -1,6 +1,10 @@
 import { Form, Link, useNavigate, useRevalidator, useSearchParams } from "react-router";
+import common from "../../i18n/messages/common";
+import management from "../../i18n/messages/management";
+import publicText from "../../i18n/messages/public";
+import { useLang, useT } from "../../i18n/useT";
 import type { Session } from "../../management/contracts";
-import { registrationStatuses } from "../../registration/contracts";
+import { registrationStatusLabels } from "../../registration/contracts";
 import { vnDayClock } from "../../registration/format";
 import type { Route } from "../../routes/+types/management-event-detail";
 import { Pagination, SortLink, Table } from "../sharedcomponents/ManagementUI";
@@ -20,6 +24,10 @@ export default function RegistrationsTab({
   data: TabData;
 }) {
   const [search] = useSearchParams();
+  const lang = useLang();
+  const t = useT(management);
+  const c = useT(common);
+  const p = useT(publicText);
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const href = (changes: Record<string, string | null>) => {
@@ -30,7 +38,7 @@ export default function RegistrationsTab({
     }
     return "?" + next;
   };
-  if (!data) return <section className="mg-card">Sự kiện chưa có phiên.</section>;
+  if (!data) return <section className="mg-card">{p.noSessions}</section>;
 
   const open = (id: number) => navigate(href({ reg: String(id) }), { preventScrollReset: true });
   const code = (id: number, value: string) => (
@@ -52,7 +60,7 @@ export default function RegistrationsTab({
   return (
     <>
       <div className="mg-reg-session">
-        <label htmlFor="mg-reg-session">Phiên</label>
+        <label htmlFor="mg-reg-session">{p.session}</label>
         <select
           id="mg-reg-session"
           value={data.sessionId}
@@ -70,20 +78,20 @@ export default function RegistrationsTab({
         </select>
       </div>
       <div className="mg-reg-toolbar">
-        <nav className="mg-pills" aria-label="Chế độ xem lượt đăng ký">
+        <nav className="mg-pills" aria-label={t.registrationViews}>
           <Link
             to={href({ view: null, page: null, reg: null })}
             preventScrollReset
             aria-current={data.view === "all" ? "page" : undefined}
           >
-            Tất cả lượt
+            {t.allRegistrations}
           </Link>
           <Link
             to={href({ view: "waitlist", page: null, reg: null })}
             preventScrollReset
             aria-current={data.view === "waitlist" ? "page" : undefined}
           >
-            Danh sách chờ
+            {t.waitlist}
           </Link>
         </nav>
         <RefreshButton />
@@ -95,7 +103,7 @@ export default function RegistrationsTab({
           method="get"
           preventScrollReset
           key={search.toString()}
-          aria-label="Bộ lọc lượt đăng ký"
+          aria-label={t.registrationFilters}
           onChange={(event) => {
             if (event.target instanceof HTMLSelectElement) event.currentTarget.requestSubmit();
           }}
@@ -105,12 +113,12 @@ export default function RegistrationsTab({
             name="q"
             className="mg-reg-search"
             defaultValue={search.get("q") ?? ""}
-            aria-label="Họ tên, email hoặc mã"
-            placeholder="Tìm theo họ tên, email hoặc mã"
+            aria-label={t.searchLabel}
+            placeholder={t.searchPlaceholder}
           />
-          <select name="status" defaultValue={search.get("status") ?? ""} aria-label="Trạng thái">
-            <option value="">Trạng thái</option>
-            {Object.entries(registrationStatuses).map(([value, label]) => (
+          <select name="status" defaultValue={search.get("status") ?? ""} aria-label={p.status}>
+            <option value="">{p.status}</option>
+            {Object.entries(registrationStatusLabels[lang]).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -118,36 +126,36 @@ export default function RegistrationsTab({
           </select>
           {filtered && (
             <Link className="mg-link" to={href({ q: null, status: null, page: null })}>
-              Xóa bộ lọc
+              {c.clearFilters}
             </Link>
           )}
         </Form>
       )}
       {data.error ? (
         <section className="mg-card mg-tab-error" role="alert">
-          <p>Không thể tải danh sách. {data.error}</p>
+          <p>{t.loadListFailed(data.error)}</p>
           <button type="button" className="mg-btn" onClick={() => void revalidate()}>
-            Thử lại
+            {c.retry}
           </button>
         </section>
       ) : data.page ? (
         <>
           <Table
             headers={[
-              "Mã",
+              t.code,
               <SortLink field="fullName" defaultSort="registeredAt">
-                Họ tên
+                {t.fullName}
               </SortLink>,
-              "Email",
-              "Trạng thái",
+              p.email,
+              p.status,
               <SortLink field="registeredAt" defaultSort="registeredAt">
-                Đăng ký lúc
+                {t.registeredAt}
               </SortLink>,
               <SortLink field="checkInAt" defaultSort="registeredAt">
                 Check-in
               </SortLink>,
             ]}
-            empty={filtered ? "Không có lượt đăng ký phù hợp." : "Phiên chưa có lượt đăng ký."}
+            empty={filtered ? t.noMatchingRegistrations : t.noRegistrations}
           >
             {data.page.items.length
               ? data.page.items.map((item) => (
@@ -174,12 +182,12 @@ export default function RegistrationsTab({
                 ))
               : null}
           </Table>
-          <Pagination page={data.page} noun="lượt đăng ký" />
+          <Pagination page={data.page} noun={t.registrationsNoun} />
         </>
       ) : (
         <Table
-          headers={["Vị trí", "Người đăng ký", "Mã đăng ký", "Đăng ký lúc"]}
-          empty="Danh sách chờ trống"
+          headers={[t.position, p.registrant, p.registrationCode, t.registeredAt]}
+          empty={t.waitlistEmpty}
         >
           {data.waitlist?.length
             ? data.waitlist.map((item) => (

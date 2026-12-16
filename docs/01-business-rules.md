@@ -76,7 +76,7 @@ Sơ đồ trạng thái lượt đăng ký:
   1. Sự kiện ở trạng thái `Published`.
   2. Thời điểm hiện tại < `registration_deadline` và < `start_at` của phiên.
   3. Người dùng chưa có lượt đăng ký **còn hiệu lực** (khác `Cancelled`) ở phiên này. (Chặn đăng ký trùng; DB có unique index hỗ trợ.)
-  4. Người dùng không có lượt `Confirmed`/`Waitlisted` ở phiên khác **trùng giờ** (theo công thức ở BR-19), kể cả phiên của sự kiện khác. *(đề xuất)*
+  4. Người dùng không có lượt `Confirmed`/`Waitlisted` ở phiên khác **trùng giờ** (theo công thức ở BR-19), kể cả phiên của sự kiện khác. Chỉ kiểm tra lúc đăng ký: Organiser đổi giờ phiên có thể làm phát sinh trùng (đánh đổi có chủ ý, xem FR-OR-03 mục 2f). *(đề xuất)*
   5. Còn chỗ (`Confirmed + Attended < capacity`) thì trạng thái `Confirmed`; hết chỗ thì `Waitlisted`. Danh sách chờ không giới hạn. *(đề xuất)*
 
   Thao tác chạy trong 1 transaction có khóa hàng của phiên (`SELECT … FOR UPDATE`) để 2 người không cùng lấy chỗ cuối. Hủy rồi đăng ký lại phiên đó được, khi đó tạo lượt đăng ký **mới** và xếp cuối danh sách chờ nếu hết chỗ.

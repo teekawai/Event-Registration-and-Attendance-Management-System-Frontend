@@ -36,7 +36,9 @@
 .mg-icon-pin::before { content: ""; position: absolute; inset: 1px 3px 4px; border: 1.5px solid; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
 .mg-icon-pin::after { content: ""; position: absolute; top: 5px; left: 7px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .mg-icon-chart { background: linear-gradient(currentColor,currentColor) 1px 100%/4px 7px, linear-gradient(currentColor,currentColor) 7px 100%/4px 12px, linear-gradient(currentColor,currentColor) 13px 100%/4px 17px; background-repeat: no-repeat; }
-.mg-account { margin-top: auto; padding: 18px 4px 2px; display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--mg-border); }
+.mg-account { margin-top: auto; padding: 18px 4px 2px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--mg-border); }
+.mg-account { position: relative; }
+.mg-account > div { flex: 1; min-width: 0; }
 .mg-avatar { background: var(--mg-selected); color: var(--mg-hover); border-radius: 20px; padding: 3px 9px; font-size: 13px; }
 .mg-account strong { display: block; font-size: 14px; }
 .mg-account small { display: block; color: var(--mg-muted); font-size: 13px; }
@@ -44,6 +46,18 @@
 .mg-account button { cursor: pointer; margin-top: 4px; min-height: 28px; }
 .mg-account button:hover, .mg-breadcrumb a:hover { text-decoration: underline; }
 .mg-mobile, .mg-open { display: none; }
+/* Gear menu (SettingsMenu): VI/EN switch and Log out. Opens up from the sidebar, down from the mobile bar. */
+.mg-settings { position: relative; flex-shrink: 0; }
+.mg-settings > summary { list-style: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--mg-border); border-radius: 8px; background: #fff; color: var(--mg-muted); cursor: pointer; }
+.mg-settings > summary::-webkit-details-marker { display: none; }
+.mg-settings > summary:hover, .mg-settings[open] > summary { background: var(--mg-selected); color: var(--mg-hover); border-color: var(--mg-accent); }
+.mg-settings-menu { position: absolute; z-index: 20; display: grid; gap: 12px; padding: 12px; border: 1px solid var(--mg-border); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgb(24 24 27 / 12%); }
+.mg-settings-up { position: static; }
+.mg-settings-up .mg-settings-menu { bottom: calc(100% + 8px); left: 0; right: 0; }
+.mg-settings-down .mg-settings-menu { top: calc(100% + 8px); right: 0; width: 224px; }
+.mg-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mg-muted); font-size: 14px; font-weight: 600; }
+.mg-settings .mg-settings-logout { width: 100%; min-height: 44px; margin: 0; border-radius: 8px; background: var(--mg-danger); color: #fff; font-size: 14px; font-weight: 650; cursor: pointer; }
+.mg-settings .mg-settings-logout:hover { text-decoration: none; }
 .mg-main { min-width: 0; padding: 32px; max-width: 1600px; width: 100%; margin-inline: auto; }
 .mg-main h1 { font-size: 32px; line-height: 40px; font-weight: 750; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .mg-main h2, .mg-dialog h2 { font-size: 20px; line-height: 28px; font-weight: 700; }
@@ -169,7 +183,8 @@
   .mg-shell { display: block; }
   .mg-sidebar { display: none; }
   .mg-mobile { height: 56px; background: #fff; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #e7e8ec; }
-  .mg-mobile button { width: 44px; height: 44px; cursor: pointer; }
+  .mg-mobile > button { width: 44px; height: 44px; cursor: pointer; }
+  .mg-mobile .mg-settings { margin-left: auto; }
   .mg-main { padding: 16px; }
   .mg-main h1 { font-size: 28px; line-height: 36px; }
   .mg-event-form, .mg-fields { grid-template-columns: minmax(0,1fr); }

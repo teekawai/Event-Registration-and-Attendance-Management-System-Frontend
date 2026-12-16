@@ -37,9 +37,3 @@
   outline: 2px solid #6557c9;
   outline-offset: 2px;
 }
-.mg-account .lang-switch {
-  margin-top: 8px;
-}
-.mg-mobile .lang-switch {
-  margin-left: auto;
-}

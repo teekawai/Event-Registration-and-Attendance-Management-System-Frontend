@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from "react";
-import { Form, Link, NavLink, useNavigation } from "react-router";
+import { Link, NavLink, useNavigation } from "react-router";
 import common from "../../i18n/messages/common";
 import { useT } from "../../i18n/useT";
-import LanguageSwitch from "./LanguageSwitch";
+import SettingsMenu from "./SettingsMenu";
 
 export type ShellEntry = readonly [to: string, label: string, icon: string];
 
@@ -48,11 +48,8 @@ export default function ManagementShell({
           <div>
             <strong>{account.name}</strong>
             {account.role && <small>{account.role}</small>}
-            <LanguageSwitch />
-            <Form method="post" action="/logout">
-              <button type="submit">{t.logout}</button>
-            </Form>
           </div>
+          <SettingsMenu placement="up" />
         </div>
       </>
     );
@@ -78,7 +75,7 @@ export default function ManagementShell({
           ☰
         </button>
         <b>SEvent</b>
-        <LanguageSwitch />
+        <SettingsMenu placement="down" />
       </header>
       <dialog
         ref={drawer}

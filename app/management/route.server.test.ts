@@ -42,6 +42,18 @@ describe("assignMessage", () => {
     expect(message).not.toContain("Mã cũ");
   });
 
+  it("explains that no code is reissued for an account invited by another organiser (BR-08)", () => {
+    const message = assignMessage("lan@example.com", {
+      id: 40,
+      accountCreated: false,
+      activationCode: null,
+      isActivated: false,
+    });
+    expect(message).toBe(
+      "Đã phân công lan@example.com. Người này đã nhận mã từ lời mời trước. Nếu mất mã, nhờ nhà tổ chức đã mời hoặc Admin cấp lại.",
+    );
+  });
+
   it("warns that the previous code stops working for an existing inactive account", () => {
     const message = assignMessage("lan@example.com", {
       id: 40,

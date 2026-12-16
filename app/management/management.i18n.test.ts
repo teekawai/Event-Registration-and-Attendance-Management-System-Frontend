@@ -36,7 +36,7 @@ describe("assignMessage in English", () => {
     expect(message).toBe(
       "Created an inactive account and assigned lan@example.com. Activation code: K7QM2XPA. " +
         "Ask this person to open the Sign up page and enter exactly the email lan@example.com and the code above to activate the account. " +
-        "The code is shown only once. If this person loses it, remove their assignment and assign them again to get a new code.",
+        "The code is shown only once. If this person loses it, remove their assignment and assign them again to get a new code, or ask an Admin to reissue it.",
     );
   });
 

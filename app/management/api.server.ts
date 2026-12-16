@@ -392,6 +392,7 @@ export function apiManagement(actor: Actor, lang: Lang = defaultLang): Managemen
           id: result.userId,
           accountCreated: result.accountCreated,
           activationCode: result.activationCode,
+          isActivated: result.isActivated,
         };
       }
       case "unassign": {

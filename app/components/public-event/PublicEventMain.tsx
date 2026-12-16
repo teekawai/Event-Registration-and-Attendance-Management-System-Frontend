@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
+import publicText from "../../i18n/messages/public";
+import { useT } from "../../i18n/useT";
 import { vnClock, vnDate, vnDayTime } from "../../registration/format";
 import type { Route } from "../../routes/+types/event-detail";
 import { StatusBadge } from "../sharedcomponents/ManagementUI";
@@ -7,6 +9,7 @@ import RefreshButton from "../sharedcomponents/RefreshButton";
 import SessionCard from "./SessionCard";
 
 export default function PublicEventMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+  const t = useT(publicText);
   const { detail, role } = loaderData;
   const { event, contact, sessions } = detail;
   const [search] = useSearchParams();
@@ -24,7 +27,7 @@ export default function PublicEventMain({ loaderData }: Pick<Route.ComponentProp
     <>
       <p className="mg-breadcrumb">
         <Link className="mg-link" to={back}>
-          ← Về danh sách sự kiện
+          {t.backToEvents}
         </Link>
       </p>
       <header className="mg-heading">
@@ -35,26 +38,26 @@ export default function PublicEventMain({ loaderData }: Pick<Route.ComponentProp
               event.categoryName,
               event.organiserName,
               vnDate(event.startAt),
-              "Hạn đăng ký " + vnDayTime(event.registrationDeadline),
+              `${t.registrationDeadline} ${vnDayTime(event.registrationDeadline)}`,
             ].join(" · ")}
           </p>
         </div>
         {event.status !== "Published" && <StatusBadge status={event.status} />}
       </header>
-      <section className="mg-card pb-event-info" aria-label="Thông tin sự kiện">
+      <section className="mg-card pb-event-info" aria-label={t.eventInfo}>
         <dl className="mg-details">
           <div>
-            <dt>Thời gian (giờ VN)</dt>
+            <dt>{t.timeVn}</dt>
             <dd>
               {when(event.startAt)} – {when(event.endAt)}
             </dd>
           </div>
           <div>
-            <dt>Đơn vị tổ chức</dt>
+            <dt>{t.organiserUnit}</dt>
             <dd>{event.organiserName}</dd>
           </div>
           <div>
-            <dt>Người liên hệ</dt>
+            <dt>{t.contact}</dt>
             <dd>
               {contact.fullName}
               {contact.phone && <> · {contact.phone}</>}
@@ -68,7 +71,7 @@ export default function PublicEventMain({ loaderData }: Pick<Route.ComponentProp
         {event.description && <p className="mg-description">{event.description}</p>}
       </section>
       <div className="pb-section-head">
-        <h2>Các phiên</h2>
+        <h2>{t.sessionsHeading}</h2>
         <RefreshButton />
       </div>
       {sessions.length ? (
@@ -84,7 +87,7 @@ export default function PublicEventMain({ loaderData }: Pick<Route.ComponentProp
           ))}
         </ul>
       ) : (
-        <p className="pb-state">Sự kiện chưa có phiên.</p>
+        <p className="pb-state">{t.noSessions}</p>
       )}
     </>
   );

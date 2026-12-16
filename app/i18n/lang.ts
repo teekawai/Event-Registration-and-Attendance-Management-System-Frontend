@@ -9,3 +9,9 @@ export const isLang = (value: unknown): value is Lang =>
 
 // Locale for dates and numbers.
 export const numberLocale = (lang: Lang) => (lang === "en" ? "en-GB" : "vi-VN");
+
+// Browser-only code (client actions) cannot read the HttpOnly cookie; <html lang> carries it.
+export const clientLang = (): Lang => {
+  const value = typeof document === "undefined" ? undefined : document.documentElement.lang;
+  return isLang(value) ? value : defaultLang;
+};

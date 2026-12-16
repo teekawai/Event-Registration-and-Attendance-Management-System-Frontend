@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n/lang";
 import type { Page, Status } from "../management/contracts";
 
 export const registrationStatuses = {
@@ -8,6 +9,17 @@ export const registrationStatuses = {
   Absent: "Vắng",
 } as const;
 export type RegistrationStatus = keyof typeof registrationStatuses;
+// Language-aware labels. `registrationStatuses` stays Vietnamese for callers that are not translated yet.
+export const registrationStatusLabels: Record<Lang, Record<RegistrationStatus, string>> = {
+  vi: registrationStatuses,
+  en: {
+    Confirmed: "Confirmed",
+    Waitlisted: "Waitlisted",
+    Cancelled: "Cancelled",
+    Attended: "Attended",
+    Absent: "Absent",
+  },
+};
 export type RegistrationSource = "Web" | "XmlImport";
 
 // Events visible on the public pages (BR-15).

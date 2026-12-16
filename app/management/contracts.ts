@@ -1,4 +1,5 @@
 import type { Role } from "../auth/auth";
+import type { Lang } from "../i18n/lang";
 
 export const statuses = {
   Draft: "Bản nháp",
@@ -8,6 +9,17 @@ export const statuses = {
   Cancelled: "Đã hủy",
 } as const;
 export type Status = keyof typeof statuses;
+// Language-aware labels. `statuses` stays Vietnamese for callers that are not translated yet.
+export const statusLabels: Record<Lang, Record<Status, string>> = {
+  vi: statuses,
+  en: {
+    Draft: "Draft",
+    Published: "Published",
+    RegistrationClosed: "Registration closed",
+    Completed: "Completed",
+    Cancelled: "Cancelled",
+  },
+};
 // `role` is the role used in the current area. `roles` lists every role of the account (A1, FR-CM-05);
 // mock records omit it and have exactly `role`.
 export type Actor = { email: string; fullName: string; role: Role; roles?: Role[]; id?: number };

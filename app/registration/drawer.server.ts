@@ -1,3 +1,5 @@
+import { defaultLang, type Lang } from "../i18n/lang";
+import publicText from "../i18n/messages/public";
 import { ManagementError } from "../management/contracts";
 import type { RegistrationDetail, RegistrationGateway } from "./contracts";
 
@@ -10,6 +12,7 @@ export type RegistrationDrawerData = { id: number } & (
 export async function loadRegistrationDrawer(
   gateway: RegistrationGateway,
   id: number,
+  lang: Lang = defaultLang,
 ): Promise<RegistrationDrawerData> {
   try {
     return { id, detail: await gateway.registration(id) };
@@ -19,10 +22,7 @@ export async function loadRegistrationDrawer(
     }
     return {
       id,
-      error:
-        error.status === 403
-          ? "Bạn không có quyền xem lượt đăng ký này."
-          : "Lượt đăng ký không còn tồn tại.",
+      error: error.status === 403 ? publicText[lang].drawerForbidden : publicText[lang].drawerGone,
     };
   }
 }

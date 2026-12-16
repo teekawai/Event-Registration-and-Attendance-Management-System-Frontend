@@ -1,4 +1,6 @@
-import { registrationStatuses, type RegistrationStatus } from "../../registration/contracts";
+import publicText from "../../i18n/messages/public";
+import { useLang, useT } from "../../i18n/useT";
+import { registrationStatusLabels, type RegistrationStatus } from "../../registration/contracts";
 
 // Registration status always carries a text label; the waitlist position comes from the API.
 // `short` drops "số" for dense tables (mockup 4: "Đang chờ · 2").
@@ -11,10 +13,12 @@ export default function RegistrationBadge({
   position?: number;
   short?: boolean;
 }) {
+  const lang = useLang();
+  const t = useT(publicText);
   return (
     <span className={"mg-badge mg-reg-" + status}>
-      {registrationStatuses[status]}
-      {status === "Waitlisted" && position ? ` · ${short ? "" : "số "}${position}` : ""}
+      {registrationStatusLabels[lang][status]}
+      {status === "Waitlisted" && position ? ` · ${short ? "" : t.positionPrefix}${position}` : ""}
     </span>
   );
 }

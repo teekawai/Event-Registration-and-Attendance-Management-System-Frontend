@@ -5,6 +5,11 @@ import {
   attendanceRegion,
   noStore,
 } from "../attendance/route.server";
+import { clientLang } from "../i18n/lang";
+import { tFor } from "../i18n/lang.server";
+import attendance from "../i18n/messages/attendance";
+import { metaT } from "../i18n/meta";
+import { useT } from "../i18n/useT";
 import { ManagementError } from "../management/contracts";
 import AttendanceDetailMain from "../components/attendance/AttendanceDetailMain";
 import RouteError from "../components/sharedcomponents/RouteError";
@@ -15,8 +20,8 @@ import { Link } from "react-router";
 import type { Route } from "./+types/attendance-detail";
 
 export const headers = noStore;
-export const meta = ({ loaderData }: Route.MetaArgs) => [
-  { title: (loaderData?.session.title ?? "Điểm danh") + " | SEvent" },
+export const meta = ({ loaderData, matches }: Route.MetaArgs) => [
+  { title: (loaderData?.session.title ?? metaT(matches, attendance).detailFallback) + " | SEvent" },
 ];
 
 export async function loader({ request, url, params }: Route.LoaderArgs) {
@@ -42,6 +47,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
   const id = Number(params.sessionId);
   const form = await request.formData();
   const intent = form.get("intent");
+  const t = tFor(request, attendance);
 
   try {
     if (intent === "finalize") {
@@ -50,12 +56,12 @@ export async function action({ request, url, params }: Route.ActionArgs) {
         ok: true,
         intent,
         message: markedAbsent
-          ? `Đã đánh dấu vắng ${markedAbsent} người.`
-          : "Không còn lượt cần đánh dấu vắng.",
+          ? t.markedAbsent(markedAbsent)
+          : t.nothingToMark,
       };
     }
     if (intent !== "check-in" && intent !== "correct")
-      return data({ message: "Thao tác không hợp lệ." }, { status: 400 });
+      return data({ message: t.invalidAction }, { status: 400 });
     const result = await gateway.checkIn(
       id,
       String(form.get("keyword") ?? ""),
@@ -73,7 +79,7 @@ export async function action({ request, url, params }: Route.ActionArgs) {
           uncertain: true,
           status: error.status,
           code: error.code,
-          message: "Chưa xác định được kết quả. Làm mới dữ liệu trước khi gửi lại.",
+          message: t.uncertain,
         },
         { status: error.status },
       );
@@ -98,32 +104,34 @@ export async function clientAction({ serverAction }: Route.ClientActionArgs) {
     return {
       ok: false,
       uncertain: true,
-      message: "Chưa xác định được kết quả. Làm mới dữ liệu trước khi gửi lại.",
+      message: attendance[clientLang()].uncertain,
     };
   }
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const t = useT(attendance);
   const location = useLocation();
   const staff = location.pathname.toLowerCase().startsWith("/staff/");
   return (
     <div className="mg-card">
       <RouteError
         error={error}
-        notFoundTitle="Không tìm thấy phiên"
-        back={{ to: staff ? "/staff/sessions" : "/speaker/sessions", label: "Về danh sách phiên" }}
+        notFoundTitle={t.sessionNotFound}
+        back={{ to: staff ? "/staff/sessions" : "/speaker/sessions", label: t.backToSessions }}
       />
     </div>
   );
 }
 
 export default function AttendanceDetail({ loaderData }: Route.ComponentProps) {
+  const t = useT(attendance);
   const { session, home, role, feedback, summary, people, now } = loaderData;
   if (feedback) return <>
-    <p className="mg-breadcrumb"><Link to={home} className="mg-link">← Phiên của tôi</Link></p>
+    <p className="mg-breadcrumb"><Link to={home} className="mg-link">← {t.speakerHeading}</Link></p>
     <header className="mg-heading"><div><h1>{session.title}</h1><p>{session.eventName} · {displayDate(session.startAt)} (VN)</p></div></header>
-    <nav className="mg-tabs" aria-label="Chi tiết phiên">
-      <Link to="?">Người tham dự</Link><Link to="?tab=feedback" aria-current="page">Đánh giá</Link>
+    <nav className="mg-tabs" aria-label={t.detailNav}>
+      <Link to="?">{t.attendeesTab}</Link><Link to="?tab=feedback" aria-current="page">{t.feedbackTab}</Link>
     </nav>
     {feedback.value ? <FeedbackTab result={feedback.value} anonymous /> : <OutcomeError />}
   </>;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import attendance from "./attendance";
 import auth from "./auth";
 import management from "./management";
+import outcomes from "./outcomes";
 import publicText from "./public";
 
 // Key paths of nested objects too, so a missing sort option or label is caught.
@@ -13,6 +15,8 @@ describe.each([
   ["auth", auth],
   ["public", publicText],
   ["management", management],
+  ["attendance", attendance],
+  ["outcomes", outcomes],
 ])("%s dictionary", (_name, dict) => {
   it("has the same keys in both languages", () => {
     expect(Object.keys(dict.en)).toEqual(Object.keys(dict.vi));
@@ -35,5 +39,15 @@ describe("management dictionary", () => {
     expect(management.en.venueOption("Hội trường A", 300)).toBe("Hội trường A (300 seats)");
     expect(management.en.tabs.staff).toBe("Staff");
     expect(management.en.organiser).toBe("Organiser");
+  });
+});
+
+describe("outcomes dictionary", () => {
+  it("translates the parameterised messages", () => {
+    expect(outcomes.vi.certificatesIssued(3)).toBe("Đã cấp 3 chứng nhận.");
+    expect(outcomes.en.certificatesIssued(1)).toBe("Issued 1 certificate.");
+    expect(outcomes.en.feedbackCount(2)).toBe("2 ratings");
+    expect(outcomes.en.characterCount("12", "1,000")).toBe("12 / 1,000 characters");
+    expect(Object.keys(outcomes.en.feedbackSorts)).toEqual(Object.keys(outcomes.vi.feedbackSorts));
   });
 });

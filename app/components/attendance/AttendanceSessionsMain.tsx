@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import attendance from "../../i18n/messages/attendance";
+import { useT } from "../../i18n/useT";
 import { displayDate } from "../../management/contracts";
 import type { AttendanceList, AttendanceRole } from "../../attendance/contracts";
 import AttendanceTotals from "./AttendanceTotals";
@@ -12,21 +14,18 @@ export default function AttendanceSessionsMain({
   sessions,
 }: AttendanceList & { role: AttendanceRole; home: string; now: number; denied: boolean }) {
   const staff = role === "Staff";
+  const t = useT(attendance);
   return (
     <>
       <header className="mg-heading">
         <div>
-          <h1>{staff ? "Phiên điểm danh" : "Phiên của tôi"}</h1>
-          <p>
-            {staff
-              ? "Chọn phiên để ghi nhận người tham dự."
-              : "Theo dõi người tham dự ở các phiên bạn trình bày."}
-          </p>
+          <h1>{staff ? t.staffHeading : t.speakerHeading}</h1>
+          <p>{staff ? t.staffIntro : t.speakerIntro}</p>
         </div>
       </header>
       {denied && (
         <p className="mg-error" role="alert">
-          Bạn không còn quyền truy cập phiên đã chọn.
+          {t.accessLost}
         </p>
       )}
       {sessions.length ? (
@@ -34,10 +33,10 @@ export default function AttendanceSessionsMain({
           {sessions.map((session) => {
             const timing =
               now > Date.parse(session.endAt)
-                ? "Đã kết thúc"
+                ? t.ended
                 : now < Date.parse(session.startAt)
-                  ? "Sắp tới"
-                  : "Đang diễn ra";
+                  ? t.upcoming
+                  : t.ongoing;
             return (
               <li key={session.id}>
                 <Link to={home + "/" + session.id} className="mg-card at-session-link">
@@ -53,7 +52,7 @@ export default function AttendanceSessionsMain({
                   {staff ? (
                     session.summary && <AttendanceTotals summary={session.summary} compact />
                   ) : (
-                    <p>{session.registrationCount} lượt đăng ký</p>
+                    <p>{t.registrationCount(session.registrationCount)}</p>
                   )}
                 </Link>
               </li>
@@ -62,11 +61,7 @@ export default function AttendanceSessionsMain({
         </ul>
       ) : (
         <p className="mg-card">
-          {staff
-            ? hasAssignment
-              ? "Chưa có phiên điểm danh."
-              : "Bạn chưa được gán vào sự kiện nào."
-            : "Bạn chưa được phân công phiên nào."}
+          {staff ? (hasAssignment ? t.noSessions : t.noEventAssigned) : t.noSpeakerSessions}
         </p>
       )}
     </>

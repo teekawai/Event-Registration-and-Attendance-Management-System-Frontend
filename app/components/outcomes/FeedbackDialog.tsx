@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useFetcher, useLocation, useRevalidator } from "react-router";
+import { numberLocale } from "../../i18n/lang";
+import common from "../../i18n/messages/common";
+import outcomes from "../../i18n/messages/outcomes";
+import publicText from "../../i18n/messages/public";
+import { useLang } from "../../i18n/useT";
 import { commentLimit } from "../../outcomes/contracts";
 import type { MyRegistration } from "../../registration/contracts";
 import { vnDate } from "../../registration/format";
@@ -23,6 +28,8 @@ export default function FeedbackDialog({
   close: () => void;
   onOutcome: (ok: boolean, message: string) => void;
 }) {
+  const lang = useLang();
+  const t = outcomes[lang];
   const fetcher = useFetcher<FeedbackResult>();
   const { revalidate } = useRevalidator();
   const location = useLocation();
@@ -55,12 +62,12 @@ export default function FeedbackDialog({
     previous.current = result;
     if (result.ok || result.status === 409 || result.status === 422 || result.status === 403) {
       if (!result.ok) void revalidate();
-      onOutcome(!!result.ok, result.message ?? "Đã gửi đánh giá.");
+      onOutcome(!!result.ok, result.message ?? publicText[lang].feedbackSent);
       close();
     } else if (result.fields) {
       dialog.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
-  }, [busy, result, revalidate, onOutcome, close]);
+  }, [busy, result, revalidate, onOutcome, close, lang]);
 
   return (
     <dialog
@@ -72,7 +79,7 @@ export default function FeedbackDialog({
         if (!busy) close();
       }}
     >
-      <h2 id={id}>Đánh giá phiên</h2>
+      <h2 id={id}>{t.feedbackDialogTitle}</h2>
       <p>
         {item.sessionTitle} · {vnDate(item.sessionStartAt)}
       </p>
@@ -80,7 +87,7 @@ export default function FeedbackDialog({
         <input type="hidden" name="intent" value="feedback" />
         <input type="hidden" name="id" value={item.id} />
         <fieldset className="oc-stars">
-          <legend>Điểm đánh giá</legend>
+          <legend>{t.ratingLegend}</legend>
           <div>
             {[1, 2, 3, 4, 5].map((value) => (
               <label key={value} className={value <= rating ? "oc-selected" : ""}>
@@ -90,7 +97,7 @@ export default function FeedbackDialog({
                   value={value}
                   checked={value === rating}
                   onChange={() => setRating(value)}
-                  aria-label={value + " sao"}
+                  aria-label={t.stars(value)}
                   aria-invalid={!!result?.fields?.rating}
                   aria-describedby={result?.fields?.rating ? id + "-rating" : undefined}
                 />
@@ -98,7 +105,7 @@ export default function FeedbackDialog({
               </label>
             ))}
           </div>
-          <p aria-live="polite">{rating ? rating + " trên 5 sao" : "Chưa chọn sao"}</p>
+          <p aria-live="polite">{rating ? t.starsOf(rating) : t.noStars}</p>
           {result?.fields?.rating && (
             <p className="mg-field-error" id={id + "-rating"}>
               {result.fields.rating}
@@ -106,7 +113,7 @@ export default function FeedbackDialog({
           )}
         </fieldset>
         <label className="mg-field">
-          <span>Nhận xét (tùy chọn)</span>
+          <span>{t.commentLabel}</span>
           <textarea
             name="comment"
             rows={4}
@@ -116,10 +123,14 @@ export default function FeedbackDialog({
             aria-describedby={id + "-comment"}
           />
           <span id={id + "-comment"} className={count > commentLimit ? "mg-field-error" : ""}>
-            {count.toLocaleString("vi-VN")} / 1.000 ký tự {result?.fields?.comment}
+            {t.characterCount(
+              count.toLocaleString(numberLocale(lang)),
+              commentLimit.toLocaleString(numberLocale(lang)),
+            )}{" "}
+            {result?.fields?.comment}
           </span>
         </label>
-        <p className="oc-note">Bạn chỉ có thể gửi một lần.</p>
+        <p className="oc-note">{t.submitOnce}</p>
         {result?.message && !result.ok && (
           <p className="mg-error" role="alert">
             {result.message}
@@ -128,7 +139,7 @@ export default function FeedbackDialog({
         {uncertain && (!checked || !verified) && (
           <p role="status">
             {checked && !verified ? (
-              "Lượt này hiện không còn quyền gửi đánh giá."
+              t.feedbackNoLonger
             ) : (
               <button
                 type="button"
@@ -140,19 +151,19 @@ export default function FeedbackDialog({
                 }}
                 disabled={checking}
               >
-                {checking ? "Đang kiểm tra…" : "Kiểm tra lại quyền đánh giá"}
+                {checking ? t.checking : t.recheck}
               </button>
             )}
           </p>
         )}
         {uncertain && verification.data?.verificationFailed && !checking && (
           <p className="mg-error" role="status">
-            Chưa kiểm tra được quyền đánh giá. Thử lại khi có kết nối.
+            {t.recheckFailed}
           </p>
         )}
         <div className="mg-dialog-actions">
           <button type="button" className="mg-btn" disabled={busy} onClick={close}>
-            Hủy
+            {common[lang].cancel}
           </button>
           <button
             type="submit"
@@ -161,7 +172,7 @@ export default function FeedbackDialog({
               busy || count > commentLimit || !canFeedback || (uncertain && (!checked || !verified))
             }
           >
-            {busy ? "Đang gửi…" : "Gửi đánh giá"}
+            {busy ? t.sending : t.submitFeedback}
           </button>
         </div>
       </fetcher.Form>

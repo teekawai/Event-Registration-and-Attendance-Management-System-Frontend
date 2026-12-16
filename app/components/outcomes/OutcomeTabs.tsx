@@ -1,22 +1,22 @@
 import { useState } from "react";
 import { Form, Link, useSearchParams } from "react-router";
+import { numberLocale } from "../../i18n/lang";
+import common from "../../i18n/messages/common";
+import outcomes from "../../i18n/messages/outcomes";
+import { useLang } from "../../i18n/useT";
 import { displayDate, type Session } from "../../management/contracts";
 import type { Eligibility, FeedbackList } from "../../outcomes/contracts";
 import { ActionDialog, Pagination } from "../sharedcomponents/ManagementUI";
 import "../../assets/outcomes.css";
 
-const formatAverage = new Intl.NumberFormat("vi-VN", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-export function OutcomeError({ message = "Không thể tải dữ liệu." }: { message?: string }) {
+export function OutcomeError({ message }: { message?: string }) {
   const [query] = useSearchParams();
+  const lang = useLang();
   return (
     <div className="mg-card" role="alert">
-      <p>{message}</p>
+      <p>{message ?? outcomes[lang].loadFailed}</p>
       <Link to={"?" + query} reloadDocument className="mg-link">
-        Thử lại
+        {common[lang].retry}
       </Link>
     </div>
   );
@@ -34,18 +34,25 @@ export function FeedbackTab({
   anonymous?: boolean;
 }) {
   const [query] = useSearchParams();
+  const lang = useLang();
+  const t = outcomes[lang];
+  const c = common[lang];
+  const formatAverage = new Intl.NumberFormat(numberLocale(lang), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const reset = new URLSearchParams(query);
   for (const key of ["rating", "sort", "page"]) reset.delete(key);
   return (
     <section aria-labelledby="oc-feedback-title">
-      <h2 id="oc-feedback-title">Đánh giá</h2>
+      <h2 id="oc-feedback-title">{t.feedbackHeading}</h2>
       <div className="mg-card oc-summary">
         {result.averageRating === null ? (
-          "Chưa có đánh giá"
+          t.noFeedbackYet
         ) : (
           <>
             <strong>{formatAverage.format(result.averageRating)}/5</strong>
-            <span>{result.totalFeedback} lượt đánh giá</span>
+            <span>{t.feedbackCount(result.totalFeedback)}</span>
           </>
         )}
       </div>
@@ -55,7 +62,7 @@ export function FeedbackTab({
         {sessions && (
           <select
             name="session"
-            aria-label="Phiên"
+            aria-label={t.sessionLabel}
             defaultValue={sessionId}
             onChange={(event) => event.currentTarget.form?.requestSubmit()}
           >
@@ -66,26 +73,31 @@ export function FeedbackTab({
             ))}
           </select>
         )}
-        <select name="rating" aria-label="Số sao" defaultValue={query.get("rating") ?? ""}>
-          <option value="">Tất cả điểm</option>
+        <select name="rating" aria-label={t.ratingLabel} defaultValue={query.get("rating") ?? ""}>
+          <option value="">{t.allRatings}</option>
           {[1, 2, 3, 4, 5].map((value) => (
             <option key={value} value={value}>
-              {value} sao
+              {t.stars(value)}
             </option>
           ))}
         </select>
-        <select name="sort" aria-label="Sắp xếp" defaultValue={query.get("sort") ?? "-createdAt"}>
-          <option value="-createdAt">Mới nhất</option>
-          <option value="createdAt">Cũ nhất</option>
-          <option value="-rating">Điểm cao nhất</option>
-          <option value="rating">Điểm thấp nhất</option>
+        <select
+          name="sort"
+          aria-label={t.sortLabel}
+          defaultValue={query.get("sort") ?? "-createdAt"}
+        >
+          {Object.entries(t.feedbackSorts).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
         <button className="mg-btn" type="submit">
-          Lọc
+          {c.filterSubmit}
         </button>
         {(query.get("rating") || query.get("sort") || query.get("page")) && (
           <Link to={"?" + reset} className="mg-link">
-            Xóa bộ lọc
+            {c.clearFilters}
           </Link>
         )}
       </Form>
@@ -94,24 +106,27 @@ export function FeedbackTab({
           {result.page.items.map((item) => (
             <li key={item.id} className="mg-card">
               <div className="oc-line">
-                <strong>{anonymous ? "Ẩn danh" : (item.participantName ?? "—")}</strong>
+                <strong>{anonymous ? t.anonymous : (item.participantName ?? "—")}</strong>
                 <span className="oc-rating">★ {item.rating}/5</span>
                 <time dateTime={item.createdAt}>{displayDate(item.createdAt)}</time>
               </div>
-              <p className="oc-comment">{item.comment || "Chỉ chấm sao"}</p>
+              <p className="oc-comment">{item.comment || t.ratingOnly}</p>
             </li>
           ))}
         </ul>
       ) : (
-        result.totalFeedback > 0 && <p className="mg-card">Không có đánh giá phù hợp.</p>
+        result.totalFeedback > 0 && <p className="mg-card">{t.noMatchingFeedback}</p>
       )}
-      {result.page.total > 0 && <Pagination page={result.page} noun="đánh giá" />}
+      {result.page.total > 0 && <Pagination page={result.page} noun={t.feedbackNoun} />}
     </section>
   );
 }
 
 export function EligibilityTab({ result }: { result: Eligibility }) {
   const [query] = useSearchParams();
+  const lang = useLang();
+  const t = outcomes[lang];
+  const c = common[lang];
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const reset = new URLSearchParams(query);
@@ -120,17 +135,17 @@ export function EligibilityTab({ result }: { result: Eligibility }) {
   return (
     <section aria-labelledby="oc-eligibility-title">
       <div className="mg-section-heading">
-        <h2 id="oc-eligibility-title">Chứng nhận</h2>
+        <h2 id="oc-eligibility-title">{t.certificatesHeading}</h2>
         <button
           type="button"
           className="mg-btn mg-primary"
           disabled={!result.completed}
           onClick={() => setOpen(true)}
         >
-          Cấp cho tất cả người đủ điều kiện
+          {t.issueAll}
         </button>
       </div>
-      {!result.completed && <p className="oc-note">Chỉ xét sau khi sự kiện hoàn thành.</p>}
+      {!result.completed && <p className="oc-note">{t.completedOnly}</p>}
       {message && (
         <p className="mg-success" role="status">
           {message}
@@ -138,11 +153,11 @@ export function EligibilityTab({ result }: { result: Eligibility }) {
       )}
       <div className="oc-counts">
         <div className="mg-card">
-          <span>Đủ điều kiện</span>
+          <span>{t.eligible}</span>
           <strong>{result.eligibleCount}</strong>
         </div>
         <div className="mg-card">
-          <span>Đã cấp</span>
+          <span>{t.issued}</span>
           <strong>{result.issuedCount}</strong>
         </div>
       </div>
@@ -152,63 +167,71 @@ export function EligibilityTab({ result }: { result: Eligibility }) {
         <input
           name="q"
           type="search"
-          aria-label="Tên hoặc email"
-          placeholder="Tìm tên hoặc email"
+          aria-label={t.nameOrEmail}
+          placeholder={t.searchPlaceholder}
           defaultValue={query.get("q") ?? ""}
         />
-        <select name="eligible" aria-label="Điều kiện" defaultValue={query.get("eligible") ?? ""}>
-          <option value="">Tất cả điều kiện</option>
-          <option value="true">Đủ điều kiện</option>
-          <option value="false">Chưa đủ điều kiện</option>
+        <select
+          name="eligible"
+          aria-label={t.eligibilityLabel}
+          defaultValue={query.get("eligible") ?? ""}
+        >
+          <option value="">{t.allEligibility}</option>
+          <option value="true">{t.eligible}</option>
+          <option value="false">{t.notEligible}</option>
         </select>
-        <select name="sort" aria-label="Sắp xếp tên" defaultValue={query.get("sort") ?? "fullName"}>
-          <option value="fullName">Tên A–Z</option>
-          <option value="-fullName">Tên Z–A</option>
+        <select
+          name="sort"
+          aria-label={t.sortNameLabel}
+          defaultValue={query.get("sort") ?? "fullName"}
+        >
+          <option value="fullName">{t.nameAscending}</option>
+          <option value="-fullName">{t.nameDescending}</option>
         </select>
         <button type="submit" className="mg-btn">
-          Lọc
+          {c.filterSubmit}
         </button>
         {(query.get("q") || query.get("eligible") || query.get("sort")) && (
           <Link to={"?" + reset} className="mg-link">
-            Xóa bộ lọc
+            {c.clearFilters}
           </Link>
         )}
       </Form>
       {result.rows.items.length ? (
         <div className="mg-table oc-table">
-          <table aria-label="Điều kiện chứng nhận">
+          <table aria-label={t.eligibilityTable}>
             <thead>
               <tr>
-                <th scope="col">Người tham gia</th>
-                <th scope="col">Phiên có mặt</th>
-                <th scope="col">Điều kiện</th>
-                <th scope="col">Trạng thái cấp</th>
+                <th scope="col">{t.colParticipant}</th>
+                <th scope="col">{t.colAttended}</th>
+                <th scope="col">{t.eligibilityLabel}</th>
+                <th scope="col">{t.colIssueStatus}</th>
               </tr>
             </thead>
             <tbody>
               {result.rows.items.map((row) => (
                 <tr key={row.participantId}>
-                  <td data-label="Người tham gia">
+                  <td data-label={t.colParticipant}>
                     <div>
                       <strong>{row.fullName}</strong>
                       <br />
                       {row.email}
                     </div>
                   </td>
-                  <td data-label="Phiên có mặt">
+                  <td data-label={t.colAttended}>
                     {row.totalSessions === null
                       ? row.attended
                       : `${row.attended}/${row.totalSessions}`}
                   </td>
-                  <td data-label="Điều kiện">
-                    {row.eligible ? "Đủ điều kiện" : "Chưa đủ điều kiện"}
+                  <td data-label={t.eligibilityLabel}>
+                    {row.eligible ? t.eligible : t.notEligible}
                   </td>
-                  <td data-label="Trạng thái cấp">
+                  <td data-label={t.colIssueStatus}>
                     {row.certificateId === null ? (
-                      "Chưa cấp"
+                      t.notIssued
                     ) : (
                       <Link className="mg-link" to={"/certificates/" + row.certificateId}>
-                        Đã cấp · Xem chứng nhận
+                        {t.issuedView}
                       </Link>
                     )}
                   </td>
@@ -218,23 +241,18 @@ export function EligibilityTab({ result }: { result: Eligibility }) {
           </table>
         </div>
       ) : (
-        <p className="mg-card">Không có người tham gia phù hợp.</p>
+        <p className="mg-card">{t.noParticipants}</p>
       )}
-      {result.rows.total > 0 && <Pagination page={result.rows} noun="người tham gia" />}
+      {result.rows.total > 0 && <Pagination page={result.rows} noun={t.participantsNoun} />}
       {open && (
         <ActionDialog
-          title="Cấp chứng nhận cho sự kiện"
+          title={t.issueTitle}
           intent="issueCertificates"
-          submit="Xác nhận cấp"
+          submit={t.issueConfirm}
           close={() => setOpen(false)}
           onSuccess={(text) => setMessage(text ?? "")}
         >
-          {() => (
-            <p>
-              Cấp chứng nhận cho tất cả người đủ điều kiện chưa được cấp trong sự kiện, kể cả người
-              ngoài bộ lọc đang xem.
-            </p>
-          )}
+          {() => <p>{t.issueBody}</p>}
         </ActionDialog>
       )}
     </section>

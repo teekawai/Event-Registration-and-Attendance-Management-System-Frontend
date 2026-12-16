@@ -39,7 +39,6 @@ export interface AttendanceGateway {
 }
 
 export const checkInLead = 30 * 60_000;
-export const keywordError = "Nhập mã đăng ký 8 ký tự hoặc email hợp lệ.";
 
 export function validKeyword(value: string) {
   return /^[a-z0-9]{8}$/i.test(value) || (value.length <= 255 && emailPattern.test(value));

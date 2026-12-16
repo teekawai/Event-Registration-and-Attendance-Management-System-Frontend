@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { Form, Link, useFetcher, useNavigation, useRevalidator, useSearchParams, useSubmit } from "react-router";
 import common from "../../i18n/messages/common";
+import management from "../../i18n/messages/management";
+import publicText from "../../i18n/messages/public";
 import { useLang, useT } from "../../i18n/useT";
 import { statusLabels, type Page, type Status } from "../../management/contracts";
 
@@ -164,11 +166,13 @@ export function ActionDialog({ title, submit, intent, children, close, destructi
 }
 
 export function AccountFields({ fields, organiser, password = true }: { fields: Record<string, string>; organiser?: boolean; password?: boolean }) {
+  const t = useT(management);
+  const p = useT(publicText);
   return <>
-    <Field label={organiser ? "Họ tên người đại diện" : "Họ và tên (khi tạo mới)"} name="fullName" required={organiser} error={fields.fullName} />
-    <Field label="Email" name="email" type="email" autoComplete="off" required error={fields.email} />
-    {password && <Field label={organiser ? "Mật khẩu" : "Mật khẩu (khi tạo mới)"} name="password" type="password" autoComplete="new-password" required={organiser} error={fields.password} />}
-    <div className="mg-fields"><Field label="Tên đơn vị" name="organization" required={organiser} error={fields.organization} />
-      <Field label="Số điện thoại" name="phone" type="tel" error={fields.phone} /></div>
+    <Field label={organiser ? t.organiserFullName : t.newFullName} name="fullName" required={organiser} error={fields.fullName} />
+    <Field label={p.email} name="email" type="email" autoComplete="off" required error={fields.email} />
+    {password && <Field label={organiser ? t.password : t.newPassword} name="password" type="password" autoComplete="new-password" required={organiser} error={fields.password} />}
+    <div className="mg-fields"><Field label={t.organisationName} name="organization" required={organiser} error={fields.organization} />
+      <Field label={p.phone} name="phone" type="tel" error={fields.phone} /></div>
   </>;
 }

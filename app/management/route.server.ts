@@ -1,5 +1,7 @@
 import { data, redirect } from "react-router";
 import { requireRole } from "../auth/session.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import management from "../i18n/messages/management";
 import { ManagementError, type ExecuteResult, type Status } from "./contracts";
 import { managementGateway } from "./gateway.server";
 
@@ -49,14 +51,15 @@ export async function loadRegion<T>(work: Promise<T>) {
 }
 
 // FR-OR-04 bước 4, FR-OR-05, A4, BR-08: the activation code is shown once, with how to use it.
-export function assignMessage(email: string, result: ExecuteResult) {
-  if (!result.activationCode) return "Đã cập nhật sự kiện.";
+export function assignMessage(email: string, result: ExecuteResult, lang: Lang = defaultLang) {
+  const t = management[lang];
+  if (!result.activationCode) return t.eventUpdated;
   return [
-    `${result.accountCreated ? "Đã tạo tài khoản chưa kích hoạt và phân công" : "Đã phân công"} ${email}.`,
-    `Mã kích hoạt: ${result.activationCode}.`,
-    `Báo người này vào trang Đăng ký, nhập đúng email ${email} và mã trên để kích hoạt tài khoản.`,
-    result.accountCreated ? "" : "Mã cũ của tài khoản này không còn dùng được.",
-    "Mã chỉ hiển thị một lần. Nếu người này làm mất mã, hãy gỡ rồi gán lại để nhận mã mới.",
+    result.accountCreated ? t.assignedCreated(email) : t.assigned(email),
+    t.activationCodeIs(result.activationCode),
+    t.activateHow(email),
+    result.accountCreated ? "" : t.oldCodeVoid,
+    t.codeShownOnce,
   ].filter(Boolean).join(" ");
 }
 

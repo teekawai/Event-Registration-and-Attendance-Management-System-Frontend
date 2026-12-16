@@ -1,5 +1,9 @@
 import { redirect } from "react-router";
 import { dataMode } from "../api/config.server";
+import type { Lang } from "../i18n/lang";
+import { langOf, tFor } from "../i18n/lang.server";
+import management from "../i18n/messages/management";
+import { metaT } from "../i18n/meta";
 import { ManagementError, type Session } from "../management/contracts";
 import { managementGateway } from "../management/gateway.server";
 import { assignMessage, eventListPath, formValues, getManagement, isAdminArea, loadManagement, loadRegion, managementActor, mutate, noStore } from "../management/route.server";
@@ -12,8 +16,8 @@ import { loadReport } from "../reports/route.server";
 import type { Route } from "./+types/management-event-detail";
 
 export const headers = noStore;
-export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: (loaderData?.detail.event.name ?? "Chi tiết sự kiện") + " | SEvent" }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  return [{ title: (loaderData?.detail.event.name ?? metaT(matches, management).eventDetailFallback) + " | SEvent" }];
 }
 
 export function loader({ request, url, params }: Route.LoaderArgs) {
@@ -33,7 +37,7 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
     const canPublish = detail.sessions.length > 0 && Date.parse(detail.event.registrationDeadline) > now;
     const canComplete = Date.parse(detail.event.endAt) <= now;
     const registrations = url.searchParams.get("tab") === "registrations"
-      ? await registrationsTab(registrationGateway(actor, request), detail.sessions, url.searchParams)
+      ? await registrationsTab(registrationGateway(actor, request), detail.sessions, url.searchParams, langOf(request))
       : undefined;
     const tab = url.searchParams.get("tab");
     const outcomes = outcomesGateway(actor, request);
@@ -51,11 +55,11 @@ export function loader({ request, url, params }: Route.LoaderArgs) {
 }
 
 // FR-OR-06/07/08: registrations of one session, its waitlist, and the drawer opened by `reg`.
-async function registrationsTab(gateway: RegistrationGateway, sessions: Session[], query: URLSearchParams) {
+async function registrationsTab(gateway: RegistrationGateway, sessions: Session[], query: URLSearchParams, lang: Lang) {
   const session = sessions.find(item => item.id === Number(query.get("session"))) ?? sessions[0];
   if (!session) return null;
   const view = query.get("view") === "waitlist" ? "waitlist" as const : "all" as const;
-  // A failing list stays inside the tab (message + "Thử lại") instead of breaking the page.
+  // A failing list stays inside the tab (message + retry button) instead of breaking the page.
   const list = async () => {
     try {
       return view === "all"
@@ -68,7 +72,7 @@ async function registrationsTab(gateway: RegistrationGateway, sessions: Session[
   };
   const [lists, drawer] = await Promise.all([
     list(),
-    query.get("reg") ? loadRegistrationDrawer(gateway, Number(query.get("reg"))) : undefined,
+    query.get("reg") ? loadRegistrationDrawer(gateway, Number(query.get("reg")), lang) : undefined,
   ]);
   return { sessionId: session.id, view, page: undefined, waitlist: undefined, error: undefined, ...lists, drawer };
 }
@@ -76,6 +80,7 @@ async function registrationsTab(gateway: RegistrationGateway, sessions: Session[
 export function action({ request, url, params }: Route.ActionArgs) {
   return mutate(async () => {
     const form = formValues(await request.formData());
+    const t = tFor(request, management);
     const eventId = Number(params.eventId);
     if (form.intent === "issueCertificates") {
       const actor = await managementActor(request, url);
@@ -104,15 +109,15 @@ export function action({ request, url, params }: Route.ActionArgs) {
       case "assign": {
         const input = form.account();
         const result = await gateway.execute({ kind: "assign", eventId, sessionId: form.sessionId, input });
-        return { ok: true, message: assignMessage(input.email, result) };
+        return { ok: true, message: assignMessage(input.email, result, langOf(request)) };
       }
       case "unassign":
         await gateway.execute({ kind: "unassign", eventId, sessionId: form.sessionId, id: form.integer("id") });
         break;
       default:
-        throw new Response("Thao tác không hợp lệ.", { status: 400 });
+        throw new Response(t.invalidAction, { status: 400 });
     }
-    return { ok: true, message: "Đã cập nhật sự kiện." };
+    return { ok: true, message: t.eventUpdated };
   });
 }
 

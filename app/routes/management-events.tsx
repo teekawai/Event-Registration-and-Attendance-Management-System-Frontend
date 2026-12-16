@@ -1,9 +1,11 @@
+import management from "../i18n/messages/management";
+import { metaT } from "../i18n/meta";
 import { getManagement, isAdminArea, loadManagement, noStore } from "../management/route.server";
 import EventsMain from "../components/events/EventsMain";
 import type { Route } from "./+types/management-events";
 
 export const headers = noStore;
-export const meta = () => [{ title: "Sự kiện | SEvent" }];
+export const meta = ({ matches }: Route.MetaArgs) => [{ title: metaT(matches, management).eventsTitle }];
 export function loader({ request, url }: Route.LoaderArgs) {
   return loadManagement(async () => {
     const gateway = await getManagement(request, url);

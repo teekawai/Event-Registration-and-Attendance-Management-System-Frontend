@@ -1,13 +1,13 @@
 import { data, isRouteErrorResponse } from "react-router";
+import { clientLang } from "../i18n/lang";
+import { tFor } from "../i18n/lang.server";
+import xml from "../i18n/messages/xml";
 import { ManagementError } from "../management/contracts";
 import { maxXmlBytes } from "../reports/contracts";
 import { reportingGateway } from "../reports/gateway.server";
 import { reportActor } from "../reports/route.server";
 import { schemaError } from "../reports/xml-schema.server";
 import type { Route } from "./+types/report-import";
-
-const uncertainMessage =
-  "Chưa xác định được kết quả nhập. Hãy tải lại danh sách đăng ký và kiểm tra trước khi nhập lại.";
 
 // Bound the multipart buffer even when the uploader omits Content-Length.
 async function readUpload(request: Request) {
@@ -59,7 +59,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (error.code === "NETWORK_ERROR")
       return {
         uncertain: true,
-        message: uncertainMessage,
+        message: tFor(request, xml).uncertain,
       };
     return data({ message: error.message, code: error.code }, { status: error.status });
   }
@@ -70,12 +70,13 @@ export async function clientAction({ serverAction }: Route.ClientActionArgs) {
     return await serverAction();
   } catch (error) {
     if (error instanceof Response || isRouteErrorResponse(error)) throw error;
-    return { uncertain: true, message: uncertainMessage };
+    // The browser cannot read the HttpOnly cookie, so the language comes from <html lang>.
+    return { uncertain: true, message: xml[clientLang()].uncertain };
   }
 }
 
-export function loader() {
-  return new Response(JSON.stringify(schemaError("Chọn tệp để nhập.")), {
+export function loader({ request }: Route.LoaderArgs) {
+  return new Response(JSON.stringify(schemaError(tFor(request, xml).chooseFile)), {
     status: 405,
     headers: { Allow: "POST", "Content-Type": "application/json" },
   });

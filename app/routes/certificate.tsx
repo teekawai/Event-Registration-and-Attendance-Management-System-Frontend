@@ -2,14 +2,21 @@ import { data, isRouteErrorResponse, Link } from "react-router";
 import { currentSession, requireRole, rolesOf } from "../auth/session.server";
 import CertificateMain from "../components/outcomes/CertificateMain";
 import RouteError from "../components/sharedcomponents/RouteError";
+import outcomes from "../i18n/messages/outcomes";
+import { metaT } from "../i18n/meta";
+import { useT } from "../i18n/useT";
 import { ManagementError } from "../management/contracts";
 import { noStore } from "../management/route.server";
 import { outcomesGateway } from "../outcomes/gateway.server";
 import type { Route } from "./+types/certificate";
 
 export const headers = noStore;
-export const meta = ({ loaderData }: Route.MetaArgs) => [
-  { title: loaderData ? loaderData.certificate.number + " | SEvent" : "Chứng nhận | SEvent" },
+export const meta = ({ loaderData, matches }: Route.MetaArgs) => [
+  {
+    title: loaderData
+      ? loaderData.certificate.number + " | SEvent"
+      : metaT(matches, outcomes).certificateTitle,
+  },
 ];
 
 export async function loader({ request, url, params }: Route.LoaderArgs) {
@@ -34,16 +41,17 @@ export async function loader({ request, url, params }: Route.LoaderArgs) {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const t = useT(outcomes);
   if (isRouteErrorResponse(error) && error.status === 403)
     return (
       <section className="pb-state" role="alert">
-        <h1>Bạn không có quyền xem chứng nhận này</h1>
+        <h1>{t.forbiddenTitle}</h1>
         <Link className="mg-link" to="/events">
-          Về trang sự kiện
+          {t.toEvents}
         </Link>
       </section>
     );
-  return <RouteError error={error} notFoundTitle="Không tìm thấy chứng nhận" />;
+  return <RouteError error={error} notFoundTitle={t.certificateNotFound} />;
 }
 
 export default function Certificate({ loaderData }: Route.ComponentProps) {

@@ -1,4 +1,6 @@
 import { mockAccounts } from "../auth/mock-auth.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import publicText from "../i18n/messages/public";
 import { feedbackRecords } from "../outcomes/feedback-store.server";
 import { ManagementError, type Actor, type User } from "../management/contracts";
 import {
@@ -32,6 +34,7 @@ import {
   promoteWaitlist,
   registrations,
   sessionCounts,
+  systemActor,
   waitlistOf,
   waitlistPosition,
   type StoredRegistration,
@@ -58,13 +61,14 @@ const seatsLeft = (session: StoredSession) => {
 };
 
 // Reason shown at a session when registration is not possible (BR-22.1–2).
-function closedReason(event: StoredEvent, session: StoredSession) {
-  if (event.status === "RegistrationClosed") return "Sự kiện đã đóng đăng ký";
-  if (event.status === "Completed") return "Sự kiện đã kết thúc";
-  if (event.status === "Cancelled") return "Sự kiện đã bị hủy";
-  if (event.status !== "Published") return "Sự kiện chưa mở đăng ký";
-  if (Date.parse(event.registrationDeadline) <= Date.now()) return "Đã quá hạn đăng ký";
-  if (started(session)) return "Phiên đã bắt đầu";
+function closedReason(event: StoredEvent, session: StoredSession, lang: Lang) {
+  const t = publicText[lang];
+  if (event.status === "RegistrationClosed") return t.closedRegistration;
+  if (event.status === "Completed") return t.closedCompleted;
+  if (event.status === "Cancelled") return t.closedCancelled;
+  if (event.status !== "Published") return t.closedNotOpen;
+  if (Date.parse(event.registrationDeadline) <= Date.now()) return t.closedDeadline;
+  if (started(session)) return t.closedStarted;
   return undefined;
 }
 
@@ -85,7 +89,13 @@ function isStatus(value: string | null): value is RegistrationStatus {
   return !!value && value in registrationStatuses;
 }
 
-export function mockRegistration(actor: Actor | null): RegistrationGateway {
+// Only the messages the public pages show follow `lang`; the other error messages imitate the
+// Backend and stay Vietnamese in mock mode.
+export function mockRegistration(
+  actor: Actor | null,
+  lang: Lang = defaultLang,
+): RegistrationGateway {
+  const t = publicText[lang];
   seed();
   const actorId = actor ? mockAccounts().find((user) => user.email === actor.email)?.id : undefined;
   const people = () => new Map<number, User>(mockDirectory().map((user) => [user.id, user]));
@@ -185,7 +195,7 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
 
     async publicEvent(id) {
       const event = events.find((item) => item.id === id);
-      if (!event || !isPublic(event)) fail(404, "Không tìm thấy sự kiện");
+      if (!event || !isPublic(event)) fail(404, t.eventNotFound);
       const owner = mockAccounts().find((user) => user.id === event.organiserId);
       const users = people();
       return {
@@ -209,7 +219,7 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
           .filter((session) => session.eventId === id)
           .sort((a, b) => a.startAt.localeCompare(b.startAt))
           .map((session): PublicSession => {
-            const reason = closedReason(event, session);
+            const reason = closedReason(event, session, lang);
             const mine =
               actor?.role === "Participant"
                 ? registrations.find(
@@ -251,7 +261,7 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
       if (!session) fail(404, "Phiên không tồn tại.");
       const event = eventOf(session);
       // Checks run in the BR-22 order: open, not registered, no schedule conflict.
-      const reason = closedReason(event, session);
+      const reason = closedReason(event, session, lang);
       if (reason) fail(422, reason + ".", "REGISTRATION_CLOSED");
       const mine = registrations.filter((item) => item.participantId === participantId);
       if (mine.some((item) => item.sessionId === session.id && item.status !== "Cancelled")) {
@@ -359,7 +369,9 @@ export function mockRegistration(actor: Actor | null): RegistrationGateway {
           venueName: venueName(session),
         },
         event: { id: event.id, name: event.name },
-        history: [...registration.history],
+        history: registration.history.map((change) =>
+          change.by === systemActor ? { ...change, by: t.systemActor } : change,
+        ),
       };
     },
 

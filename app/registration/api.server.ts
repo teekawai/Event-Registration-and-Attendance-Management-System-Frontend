@@ -1,5 +1,7 @@
 import { api, toPage, type ApiPage } from "../api/client.server";
 import { rolesOf } from "../auth/session.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import publicText from "../i18n/messages/public";
 import { ManagementError, type Actor, type Status } from "../management/contracts";
 import {
   publicStatuses,
@@ -12,7 +14,6 @@ import {
   type RegistrationStatus,
   type SessionRegistration,
 } from "./contracts";
-import { systemActor } from "./store.server";
 
 // Payloads of the endpoints used here (api-contract.md mục 2; use cases FR-PA-02…06, FR-OR-06…08).
 type EventListItem = {
@@ -150,13 +151,14 @@ function pick(
 
 // Reason shown at a session when registration is not possible (FR-PA-03 4a, BR-22.1–2).
 // The backend still decides when registering (422 REGISTRATION_CLOSED).
-function closedReason(event: EventDetail, session: EventSession) {
-  if (event.status === "RegistrationClosed") return "Sự kiện đã đóng đăng ký";
-  if (event.status === "Completed") return "Sự kiện đã kết thúc";
-  if (event.status === "Cancelled") return "Sự kiện đã bị hủy";
-  if (event.status !== "Published") return "Sự kiện chưa mở đăng ký";
-  if (Date.parse(event.registrationDeadline) <= Date.now()) return "Đã quá hạn đăng ký";
-  if (Date.parse(session.startAt) <= Date.now()) return "Phiên đã bắt đầu";
+function closedReason(event: EventDetail, session: EventSession, lang: Lang) {
+  const t = publicText[lang];
+  if (event.status === "RegistrationClosed") return t.closedRegistration;
+  if (event.status === "Completed") return t.closedCompleted;
+  if (event.status === "Cancelled") return t.closedCancelled;
+  if (event.status !== "Published") return t.closedNotOpen;
+  if (Date.parse(event.registrationDeadline) <= Date.now()) return t.closedDeadline;
+  if (Date.parse(session.startAt) <= Date.now()) return t.closedStarted;
   return undefined;
 }
 
@@ -171,7 +173,11 @@ const sessionRegistration = (item: SessionRegistrationItem): SessionRegistration
   checkInAt: item.checkInAt,
 });
 
-export function apiRegistration(actor: Actor | null): RegistrationGateway {
+export function apiRegistration(
+  actor: Actor | null,
+  lang: Lang = defaultLang,
+): RegistrationGateway {
+  const t = publicText[lang];
   const participant = actor ? rolesOf(actor).includes("Participant") : false;
 
   // GET /me/registrations (#36), every page: the screens filter and group the whole list.
@@ -240,12 +246,12 @@ export function apiRegistration(actor: Actor | null): RegistrationGateway {
 
     // #17 without the token: Draft/Cancelled are 404 for everyone on the public page (FR-PA-03 1a).
     async publicEvent(id) {
-      if (!isId(id)) throw new ManagementError(404, "Không tìm thấy sự kiện");
+      if (!isId(id)) throw new ManagementError(404, t.eventNotFound);
       const [event, mine] = await Promise.all([
         api<EventDetail>(`/events/${id}`, { anonymous: true }),
         participant ? allMine(new URLSearchParams({ eventId: String(id) })) : [],
       ]);
-      if (!isPublic(event.status)) throw new ManagementError(404, "Không tìm thấy sự kiện");
+      if (!isPublic(event.status)) throw new ManagementError(404, t.eventNotFound);
       return {
         event: {
           id: event.id,
@@ -266,7 +272,7 @@ export function apiRegistration(actor: Actor | null): RegistrationGateway {
         sessions: [...event.sessions]
           .sort((a, b) => a.startAt.localeCompare(b.startAt))
           .map((session): PublicSession => {
-            const reason = closedReason(event, session);
+            const reason = closedReason(event, session, lang);
             const own = mine.find(
               (item) => item.sessionId === session.id && item.status !== "Cancelled",
             );
@@ -342,7 +348,7 @@ export function apiRegistration(actor: Actor | null): RegistrationGateway {
           from: change.fromStatus,
           to: change.toStatus,
           at: change.changedAt,
-          by: change.changedByName ?? (change.changedById === null ? systemActor : "—"),
+          by: change.changedByName ?? (change.changedById === null ? t.systemActor : "—"),
           note: change.note ?? "",
         })),
       };

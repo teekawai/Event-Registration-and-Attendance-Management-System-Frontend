@@ -1,10 +1,12 @@
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
+import management from "../i18n/messages/management";
+import { metaT } from "../i18n/meta";
 import { formValues, getManagement, loadManagement, mutate, noStore } from "../management/route.server";
 import EventNewMain from "../components/events/EventNewMain";
 import type { Route } from "./+types/management-event-new";
 
 export const headers = noStore;
-export const meta = () => [{ title: "Tạo sự kiện | SEvent" }];
+export const meta = ({ matches }: Route.MetaArgs) => [{ title: metaT(matches, management).newEventTitle }];
 
 export function shouldRevalidate({ actionStatus, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   return actionStatus === 404 || defaultShouldRevalidate;

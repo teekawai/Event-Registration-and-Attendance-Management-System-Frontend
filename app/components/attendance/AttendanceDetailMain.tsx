@@ -2,15 +2,18 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, useFetcher, useRevalidator, useSearchParams } from "react-router";
 import {
   checkInLead,
-  keywordError,
   validKeyword,
   type AttendanceRole,
   type AttendanceSession,
   type AttendanceSummary,
   type CheckInResult,
 } from "../../attendance/contracts";
+import attendance from "../../i18n/messages/attendance";
+import common from "../../i18n/messages/common";
+import publicText from "../../i18n/messages/public";
+import { useLang } from "../../i18n/useT";
 import { displayDate, type Page } from "../../management/contracts";
-import { registrationStatuses, type SessionRegistration } from "../../registration/contracts";
+import { registrationStatusLabels, type SessionRegistration } from "../../registration/contracts";
 import { FilterBar, Pagination, SortLink } from "../sharedcomponents/ManagementUI";
 import AttendanceTotals from "./AttendanceTotals";
 
@@ -42,6 +45,9 @@ export default function AttendanceDetailMain({
   now: number;
 }) {
   const staff = role === "Staff";
+  const lang = useLang();
+  const t = attendance[lang];
+  const c = common[lang];
   const fetcher = useFetcher<Feedback>();
   const recovery = useFetcher<{
     session: AttendanceSession;
@@ -155,7 +161,7 @@ export default function AttendanceDetailMain({
     const keyword = String(new FormData(event.currentTarget).get("keyword") ?? "").trim();
     if (!validKeyword(keyword)) {
       event.preventDefault();
-      setKeywordErrorText(keywordError);
+      setKeywordErrorText(t.keywordError);
       checkInInput.current?.focus();
       return;
     }
@@ -165,21 +171,22 @@ export default function AttendanceDetailMain({
 
   const resultText = feedback?.result
     ? feedback.result.alreadyAttended
-      ? `Đã check-in lúc ${displayDate(feedback.result.checkInAt)} · ${feedback.result.fullName}.`
-      : `Đã ghi nhận ${feedback.result.fullName} lúc ${displayDate(feedback.result.checkInAt)}.`
+      ? t.alreadyCheckedIn(displayDate(feedback.result.checkInAt), feedback.result.fullName)
+      : t.checkedIn(feedback.result.fullName, displayDate(feedback.result.checkInAt))
     : feedback?.message;
   const currentKeywordError = keywordErrorText || (!modal && feedback?.fields?.keyword);
-  const statuses = Object.entries(registrationStatuses).filter(
+  const labels = registrationStatusLabels[lang];
+  const statuses = Object.entries(labels).filter(
     ([status]) => !staff || ["Confirmed", "Attended", "Absent"].includes(status),
   );
   const attendanceLabel = (status: SessionRegistration["status"]) =>
-    status === "Confirmed" ? "Chưa điểm danh" : registrationStatuses[status];
+    status === "Confirmed" ? t.notCheckedIn : labels[status];
 
   return (
     <div className="at-detail">
       <p className="mg-breadcrumb">
         <Link className="mg-link" to={home}>
-          ← {staff ? "Phiên điểm danh" : "Phiên của tôi"}
+          ← {staff ? t.staffHeading : t.speakerHeading}
         </Link>
       </p>
       <header className="mg-heading">
@@ -197,7 +204,7 @@ export default function AttendanceDetailMain({
             disabled={readState !== "idle"}
             onClick={() => void revalidate()}
           >
-            Làm mới
+            {c.refresh}
           </button>
         )}
       </header>
@@ -206,24 +213,24 @@ export default function AttendanceDetailMain({
         <AttendanceTotals summary={summary.value} />
       ) : (
         <section className="mg-card">
-          <p role="status">Không tải được tổng hợp điểm danh.</p>
+          <p role="status">{t.summaryFailed}</p>
           <button type="button" className="mg-link" onClick={() => void revalidate()}>
-            Thử lại tổng hợp
+            {t.retrySummary}
           </button>
         </section>
       )}
 
       {staff && (
         <section className="mg-card at-check-in" aria-labelledby="at-check-in">
-          <h2 id="at-check-in">Check-in</h2>
+          <h2 id="at-check-in">{t.checkIn}</h2>
           <fetcher.Form method="post" noValidate className="at-entry" onSubmit={submitCheckIn}>
             <input type="hidden" name="intent" value="check-in" />
             <label className="mg-field">
-              <span>Mã đăng ký hoặc email</span>
+              <span>{t.keywordLabel}</span>
               <input
                 ref={checkInInput}
                 name="keyword"
-                placeholder="Nhập mã đăng ký hoặc email"
+                placeholder={t.keywordPlaceholder}
                 autoComplete="off"
                 aria-invalid={!!currentKeywordError}
                 aria-describedby={currentKeywordError ? "at-keyword-error" : "at-window"}
@@ -241,18 +248,18 @@ export default function AttendanceDetailMain({
               disabled={!canCheckIn || mutationsBlocked}
             >
               {busy && fetcher.formData?.get("intent") === "check-in"
-                ? "Đang ghi nhận…"
-                : "Check-in"}
+                ? t.recording
+                : t.checkIn}
             </button>
           </fetcher.Form>
           <p className="mg-hint" id="at-window">
             {inactive
-              ? "Sự kiện đã bị hủy."
+              ? t.eventCancelled
               : session.eventStatus === "Completed"
-                ? "Sự kiện đã hoàn tất."
+                ? t.eventCompleted
                 : !canCheckIn && estimatedNow > ends
-                  ? "Đã hết giờ check-in."
-                  : "Khung giờ check-in"}{" "}
+                  ? t.checkInClosed
+                  : t.checkInWindow}{" "}
             {inactive || session.eventStatus === "Completed"
               ? ""
               : `${displayDate(new Date(opens).toISOString())} – ${displayDate(session.endAt)} (VN)`}
@@ -264,18 +271,18 @@ export default function AttendanceDetailMain({
           </div>
           {feedback?.uncertain && !recoveryReady && !modal && (
             <button className="mg-btn" type="button" disabled={recoveryBusy} onClick={recover}>
-              Làm mới trước khi gửi lại
+              {t.refreshBeforeRetry}
             </button>
           )}
         </section>
       )}
 
-      {!staff && <nav className="mg-tabs" aria-label="Chi tiết phiên">
-        <Link to="?" aria-current="page">Người tham dự</Link><Link to="?tab=feedback">Đánh giá</Link>
+      {!staff && <nav className="mg-tabs" aria-label={t.detailNav}>
+        <Link to="?" aria-current="page">{t.attendeesTab}</Link><Link to="?tab=feedback">{t.feedbackTab}</Link>
       </nav>}
       <section aria-labelledby="at-people">
         <div className="mg-section-heading at-people-heading">
-          <h2 id="at-people">{staff ? "Người đăng ký" : "Người tham dự"}</h2>
+          <h2 id="at-people">{staff ? t.registrants : t.attendeesTab}</h2>
           {staff && (
             <div>
               <button
@@ -284,10 +291,10 @@ export default function AttendanceDetailMain({
                 disabled={!canFinalize || mutationsBlocked}
                 onClick={() => openModal("finalize")}
               >
-                Chốt điểm danh
+                {t.finalize}
               </button>
               {!canFinalize && !inactive && (
-                <p className="mg-hint">Mở sau {displayDate(session.endAt)} (VN)</p>
+                <p className="mg-hint">{t.opensAfter(displayDate(session.endAt))}</p>
               )}
             </div>
           )}
@@ -297,11 +304,11 @@ export default function AttendanceDetailMain({
             type="search"
             name="q"
             defaultValue={search.get("q") ?? ""}
-            aria-label="Tìm trong danh sách"
-            placeholder="Tìm tên, email hoặc mã"
+            aria-label={t.searchLabel}
+            placeholder={t.searchPlaceholder}
           />
-          <select name="status" aria-label="Trạng thái" defaultValue={search.get("status") ?? ""}>
-            <option value="">Tất cả trạng thái</option>
+          <select name="status" aria-label={t.statusLabel} defaultValue={search.get("status") ?? ""}>
+            <option value="">{t.allStatuses}</option>
             {statuses.map(([status]) => (
               <option value={status} key={status}>
                 {attendanceLabel(status as SessionRegistration["status"])}
@@ -314,53 +321,53 @@ export default function AttendanceDetailMain({
             <div
               className="mg-table at-people"
               role="region"
-              aria-label="Danh sách người tham dự"
+              aria-label={t.attendeesRegion}
               tabIndex={0}
             >
-              <table aria-label="Người tham dự">
+              <table aria-label={t.attendeesTab}>
                 <thead>
                   <tr>
-                    <th scope="col">Mã đăng ký</th>
+                    <th scope="col">{t.colCode}</th>
                     <th scope="col">
                       <SortLink field="fullName" defaultSort="registeredAt">
-                        Họ tên
+                        {t.colName}
                       </SortLink>
                     </th>
-                    <th scope="col">Email</th>
-                    <th scope="col">Trạng thái</th>
+                    <th scope="col">{publicText[lang].email}</th>
+                    <th scope="col">{t.statusLabel}</th>
                     <th scope="col">
                       <SortLink field="registeredAt" defaultSort="registeredAt">
-                        Giờ đăng ký
+                        {t.colRegisteredAt}
                       </SortLink>
                     </th>
                     <th scope="col">
                       <SortLink field="checkInAt" defaultSort="registeredAt">
-                        Giờ check-in
+                        {t.colCheckInAt}
                       </SortLink>
                     </th>
-                    {staff && <th scope="col">Thao tác</th>}
+                    {staff && <th scope="col">{t.colActions}</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {people.value.items.length ? (
                     people.value.items.map((person) => (
                       <tr key={person.id}>
-                        <td data-label="Mã đăng ký">
+                        <td data-label={t.colCode}>
                           <strong>{person.code}</strong>
                         </td>
-                        <td data-label="Họ tên">{person.fullName}</td>
-                        <td data-label="Email">{person.email || "—"}</td>
-                        <td data-label="Trạng thái">
+                        <td data-label={t.colName}>{person.fullName}</td>
+                        <td data-label={publicText[lang].email}>{person.email || "—"}</td>
+                        <td data-label={t.statusLabel}>
                           <span className={"at-status at-" + person.status}>
                             {attendanceLabel(person.status)}
                           </span>
                         </td>
-                        <td data-label="Giờ đăng ký">{displayDate(person.registeredAt)}</td>
-                        <td data-label="Giờ check-in">
+                        <td data-label={t.colRegisteredAt}>{displayDate(person.registeredAt)}</td>
+                        <td data-label={t.colCheckInAt}>
                           {person.checkInAt ? displayDate(person.checkInAt) : "—"}
                         </td>
                         {staff && (
-                          <td data-label="Thao tác">
+                          <td data-label={t.colActions}>
                             {person.status === "Absent" && canCorrect ? (
                               <button
                                 className="mg-link"
@@ -368,7 +375,7 @@ export default function AttendanceDetailMain({
                                 disabled={mutationsBlocked}
                                 onClick={() => openModal(person)}
                               >
-                                Sửa trạng thái vắng
+                                {t.correctAbsent}
                               </button>
                             ) : (
                               "—"
@@ -379,19 +386,19 @@ export default function AttendanceDetailMain({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={staff ? 7 : 6}>Không có lượt đăng ký phù hợp.</td>
+                      <td colSpan={staff ? 7 : 6}>{t.noRegistrations}</td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
-            <Pagination page={people.value} noun="lượt" />
+            <Pagination page={people.value} noun={t.noun} />
           </>
         ) : (
           <section className="mg-card">
-            <p role="status">Không tải được danh sách người tham dự.</p>
+            <p role="status">{t.attendeesFailed}</p>
             <button type="button" className="mg-link" onClick={() => void revalidate()}>
-              Thử lại danh sách
+              {t.retryList}
             </button>
           </section>
         )}
@@ -410,7 +417,7 @@ export default function AttendanceDetailMain({
           {modal && (
             <>
               <h2 id={modalTitleId}>
-                {modal === "finalize" ? "Chốt điểm danh" : "Sửa trạng thái vắng"}
+                {modal === "finalize" ? t.finalize : t.correctAbsent}
               </h2>
               <fetcher.Form
                 method="post"
@@ -428,10 +435,10 @@ export default function AttendanceDetailMain({
                 {modal === "finalize" ? (
                   <p>
                     {previewBusy || readState !== "idle"
-                      ? "Đang đọc lại số lượt chưa điểm danh…"
+                      ? t.readingPending
                       : summary.value
-                        ? `Dự kiến đánh dấu vắng ${summary.value.confirmed} người trong phiên ${session.title}.`
-                        : "Chưa tải được số lượt dự kiến."}
+                        ? t.willMarkAbsent(summary.value.confirmed, session.title)
+                        : t.pendingUnavailable}
                   </p>
                 ) : (
                   <>
@@ -440,7 +447,7 @@ export default function AttendanceDetailMain({
                       {modal.fullName} · {modal.code} · {session.title}
                     </p>
                     <label className="mg-field at-reason">
-                      <span>Lý do sửa *</span>
+                      <span>{t.reasonLabel}</span>
                       <textarea
                         ref={reasonInput}
                         name="note"
@@ -470,7 +477,7 @@ export default function AttendanceDetailMain({
                     disabled={recoveryBusy}
                     onClick={recover}
                   >
-                    Làm mới
+                    {c.refresh}
                   </button>
                 )}
                 <div className="mg-dialog-actions">
@@ -481,7 +488,7 @@ export default function AttendanceDetailMain({
                     onClick={() => dialog.current?.close()}
                     disabled={busy}
                   >
-                    Quay lại
+                    {t.back}
                   </button>
                   <button
                     type="submit"
@@ -494,10 +501,10 @@ export default function AttendanceDetailMain({
                     }
                   >
                     {busy
-                      ? "Đang ghi nhận…"
+                      ? t.recording
                       : modal === "finalize"
-                        ? "Xác nhận chốt"
-                        : "Xác nhận sửa"}
+                        ? t.confirmFinalize
+                        : t.confirmCorrection}
                   </button>
                 </div>
               </fetcher.Form>

@@ -1,13 +1,18 @@
 import { Link } from "react-router";
+import common from "../../i18n/messages/common";
+import outcomes from "../../i18n/messages/outcomes";
+import { useLang } from "../../i18n/useT";
 import { displayDate } from "../../management/contracts";
 import type { Certificate } from "../../outcomes/contracts";
 import { PageHeading } from "../sharedcomponents/ManagementUI";
 import RefreshButton from "../sharedcomponents/RefreshButton";
 
 export default function MyCertificatesMain({ certificates }: { certificates: Certificate[] }) {
+  const lang = useLang();
+  const t = outcomes[lang];
   return (
     <>
-      <PageHeading title="Chứng nhận của tôi" action={<RefreshButton />} />
+      <PageHeading title={common[lang].myCertificates} action={<RefreshButton />} />
       {certificates.length ? (
         <ul className="oc-results">
           {certificates.map((item) => (
@@ -17,16 +22,18 @@ export default function MyCertificatesMain({ certificates }: { certificates: Cer
                 <Link className="mg-link" to={"/certificates/" + item.id}>
                   {item.number}
                 </Link>
-                <p>Ngày cấp {displayDate(item.issuedAt)} (VN)</p>
+                <p>
+                  {t.issuedOn} {displayDate(item.issuedAt)} (VN)
+                </p>
               </div>
               <Link className="mg-btn mg-primary" to={"/certificates/" + item.id}>
-                Xem chứng nhận
+                {t.view}
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mg-card">Bạn chưa có chứng nhận nào.</p>
+        <p className="mg-card">{t.noCertificates}</p>
       )}
     </>
   );

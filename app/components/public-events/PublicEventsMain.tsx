@@ -1,41 +1,37 @@
 import { Link, useSearchParams } from "react-router";
+import common from "../../i18n/messages/common";
+import publicText from "../../i18n/messages/public";
+import { useT } from "../../i18n/useT";
 import { vnDateRange } from "../../registration/format";
 import type { Route } from "../../routes/+types/events";
 import { FilterBar, PageHeading, Pagination, StatusBadge } from "../sharedcomponents/ManagementUI";
 
-const sorts = [
-  ["startAt", "Sắp xếp: Ngày bắt đầu"],
-  ["-startAt", "Ngày bắt đầu giảm dần"],
-  ["name", "Tên A–Z"],
-  ["-name", "Tên Z–A"],
-  ["-createdAt", "Mới tạo"],
-] as const;
+const sorts = ["startAt", "-startAt", "name", "-name", "-createdAt"] as const;
 
 export default function PublicEventsMain({ loaderData }: Pick<Route.ComponentProps, "loaderData">) {
+  const t = useT(publicText);
+  const c = useT(common);
   const { page, categories } = loaderData;
   const [params] = useSearchParams();
   // Carry the current filters so "back to list" restores them.
   const list = params.size ? "?list=" + encodeURIComponent(params.toString()) : "";
   return (
     <>
-      <PageHeading
-        title="Khám phá sự kiện"
-        description="Tìm sự kiện và chọn phiên phù hợp với lịch của bạn."
-      />
+      <PageHeading title={t.exploreEvents} description={t.exploreIntro} />
       <div className="pb-filters">
         <FilterBar hasSort submitButton={false}>
           <input
             name="q"
             defaultValue={params.get("q") ?? ""}
-            aria-label="Tên sự kiện"
-            placeholder="Tìm theo tên sự kiện"
+            aria-label={t.eventNameLabel}
+            placeholder={t.searchPlaceholder}
           />
           <select
             name="categoryId"
             defaultValue={params.get("categoryId") ?? ""}
-            aria-label="Loại sự kiện"
+            aria-label={t.eventCategory}
           >
-            <option value="">Loại sự kiện</option>
+            <option value="">{t.eventCategory}</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -43,20 +39,20 @@ export default function PublicEventsMain({ loaderData }: Pick<Route.ComponentPro
             ))}
           </select>
           <fieldset className="pb-range">
-            <legend>Khoảng ngày</legend>
+            <legend>{t.dateRange}</legend>
             <label>
-              Từ
+              {t.from}
               <input type="date" name="from" defaultValue={params.get("from") ?? ""} />
             </label>
             <label>
-              Đến
+              {t.to}
               <input type="date" name="to" defaultValue={params.get("to") ?? ""} />
             </label>
           </fieldset>
-          <select name="sort" defaultValue={params.get("sort") ?? "startAt"} aria-label="Sắp xếp">
-            {sorts.map(([value, label]) => (
+          <select name="sort" defaultValue={params.get("sort") ?? "startAt"} aria-label={t.sort}>
+            {sorts.map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t.publicSorts[value]}
               </option>
             ))}
           </select>
@@ -80,7 +76,7 @@ export default function PublicEventsMain({ loaderData }: Pick<Route.ComponentPro
               <div className="pb-card-foot">
                 <span>{vnDateRange(event.startAt, event.endAt)}</span>
                 <strong className="pb-seats">
-                  {event.seatsLeft ? `Còn ${event.seatsLeft} chỗ` : "Hết chỗ"}
+                  {event.seatsLeft ? t.seatsLeft(event.seatsLeft) : t.full}
                 </strong>
               </div>
             </li>
@@ -88,16 +84,16 @@ export default function PublicEventsMain({ loaderData }: Pick<Route.ComponentPro
         </ul>
       ) : (
         <section className="pb-state pb-list" role="status">
-          <h2>Không tìm thấy sự kiện</h2>
-          <p>Thử đổi từ khóa, loại sự kiện hoặc khoảng ngày.</p>
+          <h2>{t.noEventsTitle}</h2>
+          <p>{t.noEventsHint}</p>
           {params.size > 0 && (
             <Link className="mg-btn" to="?">
-              Xóa bộ lọc
+              {c.clearFilters}
             </Link>
           )}
         </section>
       )}
-      <Pagination page={page} noun="sự kiện" />
+      <Pagination page={page} noun={t.eventsNoun} />
     </>
   );
 }

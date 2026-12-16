@@ -59,6 +59,25 @@ const vi = {
   // Only English maps codes: the Backend message is already Vietnamese.
   codeMessages: {} as Record<string, string>,
   serverFallback: "Máy chủ chưa xử lý được yêu cầu.",
+  // Shared list controls (filter bar, pagination, tables, dialogs, refresh).
+  filters: "Bộ lọc",
+  filterSubmit: "Lọc",
+  clearFilters: "Xóa bộ lọc",
+  pagination: "Phân trang",
+  pageN: (n: number) => `Trang ${n}`,
+  pageRange: (first: number, last: number, total: number, noun: string) =>
+    `${first}–${last} trong ${total} ${noun}`,
+  tableRegion: "Bảng dữ liệu",
+  noData: "Không có dữ liệu.",
+  sortAscending: "đang tăng dần",
+  sortDescending: "đang giảm dần",
+  sortBy: "sắp xếp",
+  cancel: "Hủy",
+  keep: "Giữ lại",
+  saving: "Đang lưu…",
+  refresh: "Làm mới",
+  refreshing: "Đang làm mới…",
+  reloadingData: "Đang tải lại dữ liệu…",
 };
 
 const en = {
@@ -129,6 +148,24 @@ const en = {
     CHECKIN_NOT_ALLOWED: "This registration cannot be checked in.",
   } as Record<string, string>,
   serverFallback: "The server could not process the request.",
+  filters: "Filters",
+  filterSubmit: "Filter",
+  clearFilters: "Clear filters",
+  pagination: "Pagination",
+  pageN: (n: number) => `Page ${n}`,
+  pageRange: (first: number, last: number, total: number, noun: string) =>
+    `${first}–${last} of ${total} ${noun}`,
+  tableRegion: "Data table",
+  noData: "No data.",
+  sortAscending: "ascending",
+  sortDescending: "descending",
+  sortBy: "sort",
+  cancel: "Cancel",
+  keep: "Keep",
+  saving: "Saving…",
+  refresh: "Refresh",
+  refreshing: "Refreshing…",
+  reloadingData: "Reloading data…",
 } satisfies typeof vi;
 
 export default { vi, en };

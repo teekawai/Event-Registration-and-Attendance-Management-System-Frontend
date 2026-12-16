@@ -1,5 +1,7 @@
 import { primaryRole, isRole, type Role } from "../auth/auth";
 import { api, toPage, type ApiPage } from "../api/client.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import management from "../i18n/messages/management";
 import {
   ManagementError,
   type Actor,
@@ -250,14 +252,14 @@ export function listQuery(
 // The Organiser area reads at most 20 pages of 100 events from #16.
 export const maxEventPages = 20;
 
-export function apiManagement(actor: Actor): ManagementGateway {
+export function apiManagement(actor: Actor, lang: Lang = defaultLang): ManagementGateway {
+  const t = management[lang];
   const admin = actor.role === "Admin";
 
   // #16 returns the Organiser's own events and the public events of others, ignoring `organiserId` (BR-15,
   // FR-AD-07), so the Organiser area keeps only its own events and pages them here.
   async function ownEvents(query: URLSearchParams): Promise<Page<Event>> {
-    if (actor.id === undefined)
-      throw new ManagementError(403, "Bạn không có quyền truy cập sự kiện này.");
+    if (actor.id === undefined) throw new ManagementError(403, t.noEventAccess);
     const filters = listQuery(query, ["categoryId", "status", "from", "to"], sortFields.events);
     const read = (page: number) => {
       const pageQuery = new URLSearchParams(filters);
@@ -267,12 +269,7 @@ export function apiManagement(actor: Actor): ManagementGateway {
     };
     const first = await read(1);
     if (first.totalPages > maxEventPages) {
-      throw new ManagementError(
-        422,
-        "Có quá nhiều sự kiện để hiển thị. Hãy thu hẹp bộ lọc (từ khóa, trạng thái hoặc khoảng ngày) rồi thử lại.",
-        {},
-        "TOO_MANY_RESULTS",
-      );
+      throw new ManagementError(422, t.tooManyEvents, {}, "TOO_MANY_RESULTS");
     }
     const rest = await Promise.all(
       Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) => read(index + 2)),
@@ -470,7 +467,7 @@ export function apiManagement(actor: Actor): ManagementGateway {
       const detail = await api<EventDetailDto>(`/events/${id}`);
       // #17 is public for published events; the management area is limited to the Organiser's own events.
       if (!admin && detail.organiser.id !== actor.id) {
-        throw new ManagementError(403, "Bạn không có quyền truy cập sự kiện này.");
+        throw new ManagementError(403, t.noEventAccess);
       }
       const [history, staff, speakers] = await Promise.all([
         api<HistoryDto[]>(`/events/${id}/status-history`),

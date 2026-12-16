@@ -1,4 +1,7 @@
 import { api, apiFile, toPage, type ApiFile, type ApiPage } from "../api/client.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import reports from "../i18n/messages/reports";
+import xml from "../i18n/messages/xml";
 import { ManagementError, type Actor } from "../management/contracts";
 import type { RegistrationStatus } from "../registration/contracts";
 import {
@@ -66,7 +69,8 @@ function group(row: ApiRow): ReportGroup {
 }
 
 // The API checks roles and ownership (report-spec.md mục 2, BR-04); the adapter maps data and errors.
-export function apiReporting(_actor: Actor): ReportingGateway {
+// `lang` only picks the wording of FE-authored messages; Backend errors are translated by `client.server.ts`.
+export function apiReporting(_actor: Actor, lang: Lang = defaultLang): ReportingGateway {
   return {
     async report(filter) {
       const query = reportQuery(filter);
@@ -84,7 +88,7 @@ export function apiReporting(_actor: Actor): ReportingGateway {
     // #55: without `status` the API counts every status except Cancelled, like the total cell.
     async details(filter: ReportFilter, groupId, status, query) {
       if (status !== "total" && !reportStatuses.some((value) => value === status))
-        throw new ManagementError(400, "Trạng thái không hợp lệ.");
+        throw new ManagementError(400, reports[lang].invalidStatus);
       const params = reportQuery(filter);
       params.set("groupId", String(groupId));
       if (status !== "total") params.set("status", status);
@@ -116,7 +120,7 @@ export function apiReporting(_actor: Actor): ReportingGateway {
     async importRegistrations(eventId, file): Promise<XmlResult> {
       // Oversized or missing files are the documented `Schema` error with `line = 0` (BR-56, FR-OR-14 2a).
       if (!file || file.size === 0 || file.size > maxXmlBytes)
-        return schemaError("Chọn tệp XML có dung lượng từ 1 byte đến 2 MB.");
+        return schemaError(xml[lang].chooseXml);
       const form = new FormData();
       form.append("file", file, file.name);
       try {

@@ -1,3 +1,5 @@
+import { defaultLang, type Lang } from "../i18n/lang";
+import attendance from "../i18n/messages/attendance";
 import { ManagementError, type Actor } from "../management/contracts";
 import {
   events,
@@ -11,7 +13,7 @@ import {
 } from "../management/mock.server";
 import { mockRegistration } from "../registration/mock.server";
 import { changeStatus, registrations } from "../registration/store.server";
-import { checkInLead, keywordError, validKeyword, type AttendanceGateway } from "./contracts";
+import { checkInLead, validKeyword, type AttendanceGateway } from "./contracts";
 
 function summarize(session: StoredSession) {
   const totals = { Confirmed: 0, Attended: 0, Absent: 0, Waitlisted: 0, Cancelled: 0 };
@@ -42,7 +44,13 @@ function sessionDto(session: StoredSession, event: StoredEvent) {
   };
 }
 
-export function mockAttendance(actor: Actor, clock = Date.now): AttendanceGateway {
+// Mock messages imitate Backend validation and stay Vietnamese; only the FE keyword check follows `lang`.
+export function mockAttendance(
+  actor: Actor,
+  clock = Date.now,
+  lang: Lang = defaultLang,
+): AttendanceGateway {
+  const keywordError = attendance[lang].keywordError;
   seed();
   const actorId = mockDirectory().find((user) => user.email === actor.email)?.id;
   const staff = actor.role === "Staff";
@@ -108,7 +116,7 @@ export function mockAttendance(actor: Actor, clock = Date.now): AttendanceGatewa
     },
     async people(id, query) {
       access(id);
-      return mockRegistration(actor).sessionRegistrations(id, query);
+      return mockRegistration(actor, lang).sessionRegistrations(id, query);
     },
     async checkIn(id, keyword, note = "") {
       const { session, event } = access(id, true);

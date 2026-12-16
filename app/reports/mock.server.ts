@@ -1,5 +1,7 @@
 import { emailPattern } from "../auth/auth";
 import { createImportedParticipants } from "../auth/mock-auth.server";
+import { defaultLang, type Lang } from "../i18n/lang";
+import xml from "../i18n/messages/xml";
 import { ManagementError, type Actor } from "../management/contracts";
 import {
   categories,
@@ -25,8 +27,10 @@ import { parseRegistrations, schemaError, xmlIssue, xmlSchema } from "./xml-sche
 const xmlType = "application/xml; charset=utf-8";
 const activeForConflict = new Set(["Confirmed", "Waitlisted", "Attended"]);
 
+// Only the Schema-stage upload checks follow `lang`; the other messages imitate the Backend and stay Vietnamese.
 export function mockReporting(
   actor: Actor,
+  lang: Lang = defaultLang,
 ): Omit<ReportingGateway, "report"> & { report(filter: ReportFilter): Promise<MockReport> } {
   seed();
   const actorId = mockDirectory().find((user) => user.email === actor.email)?.id;
@@ -132,17 +136,17 @@ export function mockReporting(
           "INVALID_STATE",
         );
       if (!file || !/\.xml$/i.test(file.name) || file.size > maxXmlBytes || file.size === 0)
-        return schemaError("Chọn tệp XML UTF-8 có dung lượng từ 1 byte đến 2 MB.");
+        return schemaError(xml[lang].chooseUtf8Xml);
       let text: string;
       try {
         text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       } catch {
-        return schemaError("Tệp phải dùng mã hóa UTF-8.");
+        return schemaError(xml[lang].needUtf8);
       }
       // Recheck state and ownership after reading the upload, then validate and commit synchronously.
       if (!canImportXml(eventAccess(eventId).status))
         throw new ManagementError(422, "Trạng thái sự kiện đã thay đổi.", {}, "INVALID_STATE");
-      const { rows, errors: structure } = parseRegistrations(text);
+      const { rows, errors: structure } = parseRegistrations(text, lang);
       if (structure.length) return { stage: "Schema", errors: structure };
 
       const errors: XmlIssue[] = [];

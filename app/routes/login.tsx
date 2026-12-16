@@ -2,26 +2,30 @@ import { data } from "react-router";
 import { emailPattern, type AuthFormResult } from "../auth/auth";
 import { signIn } from "../auth/session.server";
 import LoginMain from "../components/login/LoginMain";
+import { tFor } from "../i18n/lang.server";
+import auth from "../i18n/messages/auth";
+import { metaT } from "../i18n/meta";
 import type { Route } from "./+types/login";
 
-export function meta() {
-  return [{ title: "Đăng nhập | SEvent" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: metaT(matches, auth).loginTitle }];
 }
 
 type LoginResult = AuthFormResult<"email" | "password">;
 
 export async function action({ request }: Route.ActionArgs) {
+  const t = tFor(request, auth);
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const errors = {
-    email: !email ? "Vui lòng nhập email." : !emailPattern.test(email) || email.length > 255
-      ? "Email chưa đúng định dạng." : undefined,
-    password: !password ? "Vui lòng nhập mật khẩu." : undefined,
+    email: !email ? t.emailRequired : !emailPattern.test(email) || email.length > 255
+      ? t.emailFormat : undefined,
+    password: !password ? t.passwordRequired : undefined,
   };
   if (errors.email || errors.password) return data<LoginResult>({ errors }, { status: 400 });
 
-  if (password.length > 64) return data<LoginResult>({ message: "Email hoặc mật khẩu không đúng" }, { status: 401 });
+  if (password.length > 64) return data<LoginResult>({ message: t.badCredentials }, { status: 401 });
   try {
     const result = await signIn(request, email, password);
     if (result instanceof Response) return result;
@@ -33,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
     if (error instanceof Response) throw error;
     // Configuration or unexpected errors: log the reason only, never the form or tokens.
     console.error("Sign-in failed:", error instanceof Error ? error.message : error);
-    return data<LoginResult>({ message: "Chưa thể đăng nhập. Vui lòng thử lại." }, { status: 503 });
+    return data<LoginResult>({ message: t.loginFailed }, { status: 503 });
   }
 }
 

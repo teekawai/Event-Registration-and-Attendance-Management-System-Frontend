@@ -1,24 +1,30 @@
 import type { AttendanceCounts, AttendanceSummary } from "../../attendance/contracts";
-
-const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+import { numberLocale } from "../../i18n/lang";
+import attendance from "../../i18n/messages/attendance";
+import { useLang } from "../../i18n/useT";
+import { registrationStatusLabels } from "../../registration/contracts";
 
 export default function AttendanceTotals(
   props:
     { summary: AttendanceSummary; compact?: false } | { summary: AttendanceCounts; compact: true },
 ) {
   const { summary } = props;
+  const lang = useLang();
+  const t = attendance[lang];
+  const status = registrationStatusLabels[lang];
+  const percent = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   const counts = [
-    ["Có mặt", summary.attended, "Attended"],
-    ["Vắng", summary.absent, "Absent"],
-    ["Chưa điểm danh", summary.confirmed, "Confirmed"],
+    [status.Attended, summary.attended, "Attended"],
+    [status.Absent, summary.absent, "Absent"],
+    [t.notCheckedIn, summary.confirmed, "Confirmed"],
     ...(props.compact
       ? []
       : [
-          ["Sức chứa", props.summary.capacity, ""],
-          ["Đang chờ", props.summary.waitlisted, "Waitlisted"],
-          ["Đã hủy", props.summary.cancelled, "Cancelled"],
+          [t.capacity, props.summary.capacity, ""],
+          [status.Waitlisted, props.summary.waitlisted, "Waitlisted"],
+          [status.Cancelled, props.summary.cancelled, "Cancelled"],
           [
-            "Tỷ lệ có mặt",
+            t.attendanceRate,
             props.summary.attendanceRate === null
               ? "–"
               : percent.format(props.summary.attendanceRate) + "%",
@@ -27,12 +33,9 @@ export default function AttendanceTotals(
         ]),
   ];
   return (
-    <dl
-      className={"at-totals" + (props.compact ? " at-compact" : "")}
-      aria-label="Tổng hợp điểm danh"
-    >
-      {counts.map(([label, value, status]) => (
-        <div key={label} className={"at-stat at-" + status}>
+    <dl className={"at-totals" + (props.compact ? " at-compact" : "")} aria-label={t.totalsLabel}>
+      {counts.map(([label, value, kind]) => (
+        <div key={label} className={"at-stat at-" + kind}>
           <dt>{label}</dt>
           <dd>{value}</dd>
         </div>

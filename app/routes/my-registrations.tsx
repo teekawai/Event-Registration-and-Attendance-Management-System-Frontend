@@ -3,6 +3,10 @@ import { requireRole } from "../auth/session.server";
 import { outcomesGateway } from "../outcomes/gateway.server";
 import MyRegistrationsMain from "../components/my-registrations/MyRegistrationsMain";
 import RouteError from "../components/sharedcomponents/RouteError";
+import { clientLang } from "../i18n/lang";
+import { langOf, tFor } from "../i18n/lang.server";
+import publicText from "../i18n/messages/public";
+import { metaT } from "../i18n/meta";
 import { ManagementError } from "../management/contracts";
 import { formValues, loadManagement, mutate, noStore } from "../management/route.server";
 import { loadRegistrationDrawer } from "../registration/drawer.server";
@@ -10,10 +14,9 @@ import { registrationGateway } from "../registration/gateway.server";
 import type { Route } from "./+types/my-registrations";
 
 export const headers = noStore;
-export const meta = () => [{ title: "Đăng ký của tôi | SEvent" }];
-
-const uncertainFeedback =
-  "Chưa xác định được kết quả gửi. Kiểm tra lại quyền đánh giá trước khi thử lại.";
+export const meta = ({ matches }: Route.MetaArgs) => [
+  { title: metaT(matches, publicText).myRegistrationsTitle },
+];
 
 export function loader({ request, url }: Route.LoaderArgs) {
   return loadManagement(async () => {
@@ -25,7 +28,7 @@ export function loader({ request, url }: Route.LoaderArgs) {
       gateway.myRegistrations(url.searchParams),
       gateway.myRegistrations(new URLSearchParams()),
       // GET /registrations/{id}: the gateway only lets Participants read their own.
-      reg ? loadRegistrationDrawer(gateway, reg) : undefined,
+      reg ? loadRegistrationDrawer(gateway, reg, langOf(request)) : undefined,
     ]);
     const events = Array.from(
       new Map(all.map((item) => [item.eventId, item.eventName])),
@@ -57,6 +60,7 @@ export async function action({ request, url }: Route.ActionArgs) {
   const user = await requireRole(request, url, "Participant");
   const payload = await request.formData();
   const form = formValues(payload);
+  const t = tFor(request, publicText);
   return mutate(async () => {
     if (form.intent === "feedback") {
       try {
@@ -69,15 +73,15 @@ export async function action({ request, url }: Route.ActionArgs) {
         // A timeout or lost connection: the API may have saved it (BR-31 allows one per registration).
         if (error instanceof ManagementError && error.code === "NETWORK_ERROR")
           return data(
-            { ok: false, uncertain: true, status: 503, message: uncertainFeedback },
+            { ok: false, uncertain: true, status: 503, message: t.uncertainFeedback },
             { status: 503 },
           );
         throw error;
       }
-      return data({ ok: true, message: "Đã gửi đánh giá." }, { status: 201 });
+      return data({ ok: true, message: t.feedbackSent }, { status: 201 });
     }
     await registrationGateway(user, request).cancel(form.integer("id"));
-    return { ok: true, message: "Đã hủy lượt đăng ký" };
+    return { ok: true, message: t.cancelledNotice };
   });
 }
 
@@ -96,7 +100,7 @@ export async function clientAction({ request, serverAction }: Route.ClientAction
       ok: false,
       uncertain: true,
       status: 503,
-      message: uncertainFeedback,
+      message: publicText[clientLang()].uncertainFeedback,
     };
   }
 }

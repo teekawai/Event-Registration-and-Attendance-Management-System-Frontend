@@ -1,5 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import { Form, Link, NavLink, useNavigation } from "react-router";
+import common from "../../i18n/messages/common";
+import { useT } from "../../i18n/useT";
+import LanguageSwitch from "./LanguageSwitch";
 
 export type ShellEntry = readonly [to: string, label: string, icon: string];
 
@@ -19,6 +22,7 @@ export default function ManagementShell({
   account: { name: string; initials: string; role?: string };
   children: ReactNode;
 }) {
+  const t = useT(common);
   const drawer = useRef<HTMLDialogElement>(null);
   const busy = useNavigation().state === "loading";
   function menu(drawerMode = false) {
@@ -44,8 +48,9 @@ export default function ManagementShell({
           <div>
             <strong>{account.name}</strong>
             {account.role && <small>{account.role}</small>}
+            <LanguageSwitch />
             <Form method="post" action="/logout">
-              <button type="submit">Đăng xuất</button>
+              <button type="submit">{t.logout}</button>
             </Form>
           </div>
         </div>
@@ -55,13 +60,13 @@ export default function ManagementShell({
   return (
     <div className="mg-shell">
       <a className="mg-skip" href="#mg-main">
-        Bỏ qua menu
+        {t.skipToContent}
       </a>
       <aside className="mg-sidebar">
         <button
           type="button"
           className="mg-open"
-          aria-label="Mở menu"
+          aria-label={t.openMenu}
           onClick={() => drawer.current?.showModal()}
         >
           ☰
@@ -69,10 +74,11 @@ export default function ManagementShell({
         {menu()}
       </aside>
       <header className="mg-mobile">
-        <button type="button" aria-label="Mở menu" onClick={() => drawer.current?.showModal()}>
+        <button type="button" aria-label={t.openMenu} onClick={() => drawer.current?.showModal()}>
           ☰
         </button>
         <b>SEvent</b>
+        <LanguageSwitch />
       </header>
       <dialog
         ref={drawer}
@@ -86,7 +92,7 @@ export default function ManagementShell({
           <button
             type="button"
             className="mg-close"
-            aria-label="Đóng menu"
+            aria-label={t.closeMenu}
             onClick={() => drawer.current?.close()}
           >
             ×

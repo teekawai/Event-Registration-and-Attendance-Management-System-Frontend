@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { defaultLang, type Lang } from "../i18n/lang";
 
 // Tokens of the signed-in user (api-contract.md mục 1.2). They live in an HttpOnly cookie and never reach the browser.
 export type Tokens = {
@@ -17,6 +18,8 @@ export type RequestState = {
   expired: boolean;
   // Page to come back to after signing in again (FR-CM-02).
   returnTo: string;
+  // Language of the request, for messages built outside a loader (API errors).
+  lang: Lang;
   refreshing?: Promise<Tokens | null>;
   me?: Promise<unknown>;
 };
@@ -27,8 +30,9 @@ export function newRequestState(
   tokens: Tokens | null,
   expired = false,
   returnTo = "/",
+  lang: Lang = defaultLang,
 ): RequestState {
-  return { tokens, changed: false, expired, returnTo };
+  return { tokens, changed: false, expired, returnTo, lang };
 }
 
 // Path of the page behind a document or data request (`/events.data?_routes=…` → `/events`).

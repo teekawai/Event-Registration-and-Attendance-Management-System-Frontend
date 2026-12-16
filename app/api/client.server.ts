@@ -1,5 +1,7 @@
 import { redirect } from "react-router";
 import { ManagementError, type Page, type Problem } from "../management/contracts";
+import { defaultLang, type Lang } from "../i18n/lang";
+import common from "../i18n/messages/common";
 import { apiUrl } from "./config.server";
 import { requestState, setTokens, type RequestState, type Tokens } from "./tokens.server";
 
@@ -34,18 +36,11 @@ export type ApiFile = { body: Uint8Array; type: string; name: string };
 const refreshMargin = 30_000;
 // A backend that does not answer counts as a network failure, not as a hanging page.
 export const defaultTimeoutMs = 10_000;
-export const sessionExpiredMessage = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
-export const networkMessage =
-  "Chưa kết nối được máy chủ nên thao tác chưa được xác nhận. Vui lòng tải lại và thử lại.";
+export const sessionExpiredMessage = common.vi.sessionExpired;
+export const networkMessage = common.vi.network;
 
-const fallbackMessages: Record<number, string> = {
-  400: "Dữ liệu không hợp lệ.",
-  401: sessionExpiredMessage,
-  403: "Bạn không có quyền thực hiện thao tác này.",
-  404: "Không tìm thấy dữ liệu yêu cầu.",
-  409: "Dữ liệu bị trùng hoặc đang được sử dụng.",
-  422: "Thao tác không hợp lệ với trạng thái hiện tại.",
-};
+// Language of the request being served; Vietnamese outside a request.
+const currentLang = () => requestState()?.lang ?? defaultLang;
 
 export function toPage<T, U = T>(
   result: ApiPage<T>,
@@ -71,16 +66,26 @@ export function buildUrl(path: string, query?: Query) {
 }
 
 // Maps an API error body to ManagementError; field messages keep the first entry of each field.
-export function problemError(status: number, problem: Problem | null): ManagementError {
+// Vietnamese keeps the Backend title/detail. English cannot show them (they are Vietnamese only),
+// so it picks the message by `code`, then by status; field messages stay verbatim.
+export function problemError(
+  status: number,
+  problem: Problem | null,
+  lang: Lang = defaultLang,
+): ManagementError {
+  const t = common[lang];
   const fields: Record<string, string> = {};
   for (const [field, messages] of Object.entries(problem?.errors ?? {})) {
     if (Array.isArray(messages) && messages[0]) fields[field] = messages[0];
   }
   const message =
-    problem?.title ||
-    problem?.detail ||
-    fallbackMessages[status] ||
-    "Máy chủ chưa xử lý được yêu cầu.";
+    lang === "vi"
+      ? problem?.title || problem?.detail || t.statusMessages[status] || t.serverFallback
+      : (problem?.code && Object.hasOwn(t.codeMessages, problem.code)
+          ? t.codeMessages[problem.code]
+          : undefined) ||
+        t.statusMessages[status] ||
+        t.serverFallback;
   return new ManagementError(
     status,
     message,
@@ -113,7 +118,7 @@ async function send(
   } catch (error) {
     // Only the caller's own abort propagates; refused connections and timeouts read as network errors.
     if (caller?.aborted) throw error;
-    throw new ManagementError(503, networkMessage, {}, "NETWORK_ERROR");
+    throw new ManagementError(503, common[currentLang()].network, {}, "NETWORK_ERROR");
   }
 }
 
@@ -137,7 +142,8 @@ export function refreshTokens(state: RequestState): Promise<Tokens | null> {
       setTokens(state, null, true);
       return null;
     }
-    if (!response.ok) throw problemError(response.status, await readProblem(response));
+    if (!response.ok)
+      throw problemError(response.status, await readProblem(response), currentLang());
     const body = (await response.json()) as { accessToken: string; accessTokenExpiresAt: string };
     const tokens = {
       ...current,
@@ -162,7 +168,7 @@ async function authorize(state: RequestState | undefined, anonymous: boolean) {
 // FR-CM-02: once refreshing fails every call signs the user out and asks to sign in again.
 function expired(state: RequestState, options: RequestOptions): never {
   if (options.onExpired === "error")
-    throw new ManagementError(401, sessionExpiredMessage, {}, "UNAUTHORIZED");
+    throw new ManagementError(401, common[state.lang].sessionExpired, {}, "UNAUTHORIZED");
   const search = new URLSearchParams({ returnTo: state.returnTo, expired: "1" });
   throw redirect("/login?" + search, { headers: { "Cache-Control": "no-store" } });
 }
@@ -197,7 +203,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
     setTokens(state, null, true);
     expired(state, options);
   }
-  if (!response.ok) throw problemError(response.status, await readProblem(response));
+  if (!response.ok) throw problemError(response.status, await readProblem(response), currentLang());
   return response;
 }
 

@@ -1,0 +1,45 @@
+/* VI/EN switch shared by every header. Colors follow the management tokens (fallbacks for pages without them). */
+.lang-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.lang-switch > div {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mg-border, #dbdce4);
+  border-radius: 999px;
+  background: #fff;
+}
+.lang-switch .lang-switch-btn {
+  min-width: 36px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--mg-muted, #5b606d);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lang-switch .lang-switch-btn:hover {
+  background: var(--mg-selected, #f2f0ff);
+  color: var(--mg-hover, #312bc2);
+  text-decoration: none;
+}
+.lang-switch .lang-switch-btn[aria-pressed="true"] {
+  background: var(--mg-accent, #4038eb);
+  color: #fff;
+  cursor: default;
+}
+.lang-switch .lang-switch-btn:focus-visible {
+  outline: 2px solid #6557c9;
+  outline-offset: 2px;
+}
+.mg-account .lang-switch {
+  margin-top: 8px;
+}
+.mg-mobile .lang-switch {
+  margin-left: auto;
+}

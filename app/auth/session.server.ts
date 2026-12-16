@@ -11,6 +11,8 @@ import {
   type RequestState,
   type Tokens,
 } from "../api/tokens.server";
+import common from "../i18n/messages/common";
+import { langOf, tFor } from "../i18n/lang.server";
 import { ManagementError, type Actor } from "../management/contracts";
 import { homeFor, isRole, primaryRole, type Role } from "./auth";
 import * as mock from "./mock-auth.server";
@@ -31,8 +33,8 @@ export type SignUpInput = {
 // `unverified`: the API could not be reached, so the session is neither confirmed nor dropped.
 export type SessionState = { user: Actor | null; expired: boolean; unverified: boolean };
 
-export const sessionUnverifiedMessage =
-  "Chưa kết nối được máy chủ nên chưa xác nhận được phiên đăng nhập. Vui lòng thử lại sau.";
+// Vietnamese text; loaders pick the language of the request with `tFor(request, common)`.
+export const sessionUnverifiedMessage = common.vi.sessionUnverified;
 
 type AuthUser = { id: number; email: string; fullName: string; roles: string[] };
 type AuthResponse = Tokens & { user: AuthUser };
@@ -117,9 +119,10 @@ export async function sessionMiddleware(request: Request, next: () => Promise<Re
   const stored: unknown = await cookie.parse(request.headers.get("Cookie"));
   const present = /(?:^|;\s*)sevent_session=/.test(request.headers.get("Cookie") ?? "");
   const returnTo = pagePath(request);
-  let state = newRequestState(isTokens(stored) ? stored : null, false, returnTo);
+  const lang = langOf(request);
+  let state = newRequestState(isTokens(stored) ? stored : null, false, returnTo, lang);
   if (state.tokens && Date.parse(state.tokens.refreshTokenExpiresAt) <= Date.now()) {
-    state = newRequestState(null, true, returnTo);
+    state = newRequestState(null, true, returnTo, lang);
     state.changed = true;
   } else if (present && !state.tokens) {
     state.changed = true;
@@ -160,7 +163,11 @@ export async function requireRole(
   if (dataMode() !== "api")
     return { ...withRoles(await mock.requireRole(request, url, role)), role };
   const { user, expired, unverified: offline } = await currentSession(request);
-  if (offline) throw data({ message: sessionUnverifiedMessage }, { status: 503, headers: noStore });
+  if (offline)
+    throw data(
+      { message: tFor(request, common).sessionUnverified },
+      { status: 503, headers: noStore },
+    );
   if (!user) {
     const search = new URLSearchParams({ returnTo: url.pathname + url.search });
     if (expired) search.set("expired", "1");

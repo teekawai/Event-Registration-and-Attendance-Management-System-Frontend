@@ -13,6 +13,7 @@ Từ 14/12/2026, frontend có adapter API thật cho cả sáu giai đoạn, ch�
 | **Role trong access token có thể cũ tới 15 phút** sau khi người dùng được gán Staff/Speaker: `/auth/me` đọc role từ DB, còn `[Authorize(Roles)]` đọc claim của token. | BR-03; `AuthService.GetMeAsync` và các controller dùng `[Authorize(Roles = …)]` trong code Backend | Menu có thể hiện mục Staff/Speaker trước khi API cho phép; #33/#34 trả 403 thì trang chuyển `/403`. Cần backend xác nhận cách làm mới quyền. |
 | **#17 chỉ trả tên diễn giả** (`speakers` là mảng chuỗi), trong khi tiêu chí chấp nhận của FR-OR-05 yêu cầu trang chi tiết sự kiện công khai hiện tên và đơn vị của Speaker. | FR-OR-05 tiêu chí chấp nhận, FR-PA-03 mẫu JSON #17; `EventSessionDto` | Trang công khai chỉ hiện tên diễn giả, nên chưa đạt tiêu chí này. Đề nghị backend trả thêm đơn vị trong `speakers` của #17. |
 | **#35 không trả tên phiên**, #46 không có tổng số phiên. | `RegistrationResultDto`, `EligibilityItemDto` | Đăng ký gọi thêm #39 để lấy tên phiên; cột "Phiên có mặt" chỉ hiện số phiên có mặt. |
+| **`title`, `detail` và thông báo lỗi từng ô của ProblemDetails chỉ có tiếng Việt.** Không bắt buộc: đề nghị hỗ trợ header `Accept-Language` (vi/en) cho các thông báo này. | api-contract mục 1.4 | Khi người dùng chọn English, frontend dịch theo `code` rồi theo mã HTTP, không hiện `title`/`detail`; lỗi từng ô giữ nguyên văn tiếng Việt. |
 
 ## Phase 4 · Điểm danh và theo dõi người tham dự
 

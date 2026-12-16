@@ -1,3 +1,5 @@
+import { defaultLang, type Lang } from "../i18n/lang";
+import reports from "../i18n/messages/reports";
 import { ManagementError } from "../management/contracts";
 import { categories, events, mockDirectory, page, sessions } from "../management/mock.server";
 import { feedbackRecords } from "../outcomes/feedback-store.server";
@@ -30,7 +32,9 @@ export function parseReportFilter(
   query: URLSearchParams,
   eventId?: number,
   now = Date.now(),
+  lang: Lang = defaultLang,
 ): ReportFilter {
+  const t = reports[lang];
   const from = query.get("from") || vnDay(now - 89 * 86_400_000);
   const to = query.get("to") || vnDay(now);
   const valid = (day: string) =>
@@ -38,19 +42,15 @@ export function parseReportFilter(
     Number.isFinite(Date.parse(day)) &&
     new Date(day).toISOString().startsWith(day);
   if (!valid(from) || !valid(to) || from > to)
-    throw new ManagementError(
-      400,
-      "Khoảng ngày không hợp lệ. Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
-      { from: "Kiểm tra lại khoảng ngày." },
-    );
+    throw new ManagementError(400, t.invalidRange, { from: t.checkRange });
   const groupBy = query.get("groupBy") || (eventId ? "session" : "category");
   if (groupBy !== "category" && groupBy !== "event" && groupBy !== "session")
-    throw new ManagementError(400, "Cách nhóm không hợp lệ.");
+    throw new ManagementError(400, t.invalidGroupBy);
   function optionalId(key: string) {
     const raw = query.get(key);
     if (!raw) return undefined;
     const id = Number(raw);
-    if (!Number.isSafeInteger(id) || id < 1) throw new ManagementError(400, "Bộ lọc không hợp lệ.");
+    if (!Number.isSafeInteger(id) || id < 1) throw new ManagementError(400, t.invalidFilter);
     return id;
   }
   return {

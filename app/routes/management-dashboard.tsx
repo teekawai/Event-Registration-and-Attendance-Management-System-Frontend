@@ -1,11 +1,13 @@
 import ReportDashboard from "../components/reports/ReportDashboard";
+import reports from "../i18n/messages/reports";
+import { metaT } from "../i18n/meta";
 import { managementActor, noStore } from "../management/route.server";
 import { managementGateway } from "../management/gateway.server";
 import { loadReport } from "../reports/route.server";
 import type { Route } from "./+types/management-dashboard";
 
 export const headers = noStore;
-export const meta = () => [{ title: "Thống kê | SEvent" }];
+export const meta = ({ matches }: Route.MetaArgs) => [{ title: metaT(matches, reports).title }];
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const actor = await managementActor(request, url);

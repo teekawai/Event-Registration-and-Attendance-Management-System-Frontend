@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import reports from "../../i18n/messages/reports";
+import { useT } from "../../i18n/useT";
 
 export default function DownloadButtons({
   links,
@@ -9,6 +11,7 @@ export default function DownloadButtons({
   disabled?: boolean;
   errorText: string;
 }) {
+  const t = useT(reports);
   const inflight = useRef(false);
   const [pending, setPending] = useState("");
   const [error, setError] = useState(false);
@@ -49,13 +52,13 @@ export default function DownloadButtons({
             disabled={disabled || !!pending}
             onClick={() => void download(link.href)}
           >
-            {pending === link.href ? "Đang xuất…" : link.label}
+            {pending === link.href ? t.exporting : link.label}
           </button>
         ))}
       </div>
       {error && (
         <p className="mg-error" role="alert">
-          {errorText} Hãy chọn lại nút tải để thử lại.
+          {errorText} {t.downloadRetryHint}
         </p>
       )}
     </div>

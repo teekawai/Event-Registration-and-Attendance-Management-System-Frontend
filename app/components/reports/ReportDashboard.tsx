@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Form, Link, useNavigate, useNavigation, useSearchParams } from "react-router";
+import common from "../../i18n/messages/common";
+import reports from "../../i18n/messages/reports";
+import { useLang } from "../../i18n/useT";
 import { displayDate } from "../../management/contracts";
-import { registrationStatuses } from "../../registration/contracts";
+import { registrationStatusLabels } from "../../registration/contracts";
 import {
   reportQuery,
   reportStatuses,
@@ -12,6 +15,7 @@ import {
   type ReportFilter,
   type ReportGroup,
 } from "../../reports/contracts";
+import { reportFormats } from "../../reports/format";
 import DownloadButtons from "./DownloadButtons";
 import "../../assets/reports.css";
 
@@ -23,22 +27,32 @@ export type ReportScreen = {
   error?: string;
 };
 type DrillStatus = "total" | (typeof reportStatuses)[number];
+// Texts and number formats of the current language, shared by the pieces of the dashboard.
+function useTx() {
+  const lang = useLang();
+  const f = reportFormats(lang);
+  return {
+    lang,
+    t: reports[lang],
+    c: common[lang],
+    status: registrationStatusLabels[lang],
+    f,
+    // Rates are 0–1 from the API; a 0 denominator gives `null`, shown as "–" (FR-AD-08 2a).
+    showRate: (value: number | null) => (value === null ? "–" : f.percent.format(value)),
+    showRating: (value: number | null) => (value === null ? "–" : f.rating.format(value)),
+    showCount: (value: number | null) => (value === null ? "–" : f.number.format(value)),
+  };
+}
+type Tx = ReturnType<typeof useTx>;
 // Labels of the dashboard (table headers, drill-down title). `total` is every status except
 // Cancelled (report-spec.md mục 3), shown as "Đăng ký thực tế"; a Confirmed row has a seat
 // but has not been checked in yet.
-const labelFor = (status: DrillStatus) =>
+const labelFor = (status: DrillStatus, { t, status: labels }: Tx) =>
   status === "total"
-    ? "Đăng ký thực tế"
+    ? t.actualRegistrations
     : status === "Confirmed"
-      ? "Chưa điểm danh"
-      : registrationStatuses[status];
-const number = new Intl.NumberFormat("vi-VN");
-const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 2 });
-const rating = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
-// Rates are 0–1 from the API; a 0 denominator gives `null`, shown as "–" (FR-AD-08 2a).
-const showRate = (value: number | null) => (value === null ? "–" : percent.format(value));
-const showRating = (value: number | null) => (value === null ? "–" : rating.format(value));
-const showCount = (value: number | null) => (value === null ? "–" : number.format(value));
+      ? t.notCheckedIn
+      : labels[status];
 const sumOf = (groups: ReportGroup[], status: (typeof reportStatuses)[number]) =>
   groups.reduce((sum, group) => sum + group[status], 0);
 
@@ -49,26 +63,26 @@ const sumOf = (groups: ReportGroup[], status: (typeof reportStatuses)[number]) =
 // in the table. Counts the `kpis` of #53 lacks are summed from the rows: each session belongs
 // to exactly one group, so the rows add up to the whole scope (report-spec.md mục 4.1).
 type Cell = [label: string, value: string];
-function registrationRows(kpis: Kpis, groups: ReportGroup[]): Cell[][] {
+function registrationRows(kpis: Kpis, groups: ReportGroup[], { t, status, f }: Tx): Cell[][] {
   const cancelled = sumOf(groups, "Cancelled");
   const notCheckedIn = sumOf(groups, "Confirmed");
   return [
     [
-      ["Tổng số đăng ký", number.format(kpis.totalRegistrations + cancelled)],
-      ["Đã hủy", number.format(cancelled)],
-      ["Đăng ký thực tế", number.format(kpis.totalRegistrations)],
+      [t.totalRegistrations, f.number.format(kpis.totalRegistrations + cancelled)],
+      [status.Cancelled, f.number.format(cancelled)],
+      [t.actualRegistrations, f.number.format(kpis.totalRegistrations)],
     ],
     [
-      ["Có mặt", number.format(sumOf(groups, "Attended"))],
-      ["Vắng", number.format(kpis.absent)],
-      ["Đang chờ", number.format(kpis.waitlisted)],
-      ...(notCheckedIn > 0 ? [["Chưa điểm danh", number.format(notCheckedIn)] satisfies Cell] : []),
+      [status.Attended, f.number.format(sumOf(groups, "Attended"))],
+      [status.Absent, f.number.format(kpis.absent)],
+      [status.Waitlisted, f.number.format(kpis.waitlisted)],
+      ...(notCheckedIn > 0 ? [[t.notCheckedIn, f.number.format(notCheckedIn)] satisfies Cell] : []),
     ],
   ];
 }
-const outcomeCells = (kpis: Kpis): Cell[] => [
-  ["Điểm đánh giá trung bình", showRating(kpis.averageRating)],
-  ["Chứng nhận đã cấp", number.format(kpis.certificatesIssued)],
+const outcomeCells = (kpis: Kpis, { t, f, showRating }: Tx): Cell[] => [
+  [t.averageRating, showRating(kpis.averageRating)],
+  [t.certificatesIssued, f.number.format(kpis.certificatesIssued)],
 ];
 function KpiCells({ cells }: { cells: Cell[] }) {
   return (
@@ -92,10 +106,14 @@ const countColumns: DrillStatus[] = [
   "Waitlisted",
 ];
 // Non-drillable columns of each row (report-spec.md mục 4.1).
-const rowMetrics: [label: string, value: (group: ReportGroup) => string][] = [
-  ["Tỷ lệ có mặt", (group) => showRate(group.attendanceRate)],
-  ["Tỷ lệ lấp đầy", (group) => showRate(group.fillRate)],
-  ["Chứng nhận đã cấp", (group) => showCount(group.certificatesIssued)],
+const rowMetrics = ({
+  t,
+  showRate,
+  showCount,
+}: Tx): [label: string, value: (group: ReportGroup) => string][] => [
+  [t.attendanceRate, (group) => showRate(group.attendanceRate)],
+  [t.fillRate, (group) => showRate(group.fillRate)],
+  [t.certificatesIssued, (group) => showCount(group.certificatesIssued)],
 ];
 
 export default function ReportDashboard({
@@ -107,6 +125,9 @@ export default function ReportDashboard({
   event?: { id: number; name: string };
   options: Option[];
 }) {
+  const tx = useTx();
+  const { t, c } = tx;
+  const metrics = rowMetrics(tx);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const busy = useNavigation().state !== "idle";
@@ -116,7 +137,7 @@ export default function ReportDashboard({
   const [lastReport, setLastReport] = useState(report);
   if (report && report !== lastReport) setLastReport(report);
   const displayed = report ?? lastReport;
-  // "Chưa điểm danh" only matters while some session in range is not finalised yet.
+  // "Not checked in" only matters while some session in range is not finalised yet.
   const columns = countColumns.filter(
     (status) => status !== "Confirmed" || displayed?.groups.some((group) => group.Confirmed > 0),
   );
@@ -127,7 +148,7 @@ export default function ReportDashboard({
     const to = String(form.get("to") ?? "");
     if (from && to && from > to) {
       e.preventDefault();
-      setDateError("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+      setDateError(t.dateRangeError);
       fromRef.current?.focus();
     } else setDateError("");
   }
@@ -136,7 +157,10 @@ export default function ReportDashboard({
     ? ["csv", "xml"].map((format) => {
         const query = new URLSearchParams(active);
         query.set("format", format);
-        return { label: "Xuất " + format.toUpperCase(), href: "/report-files/summary?" + query };
+        return {
+          label: t.exportLabel(format.toUpperCase()),
+          href: "/report-files/summary?" + query,
+        };
       })
     : [];
   function drill(group: number, status: DrillStatus) {
@@ -153,15 +177,14 @@ export default function ReportDashboard({
     <section>
       <header className="mg-heading">
         <div>
-          {event ? <h2>Thống kê sự kiện</h2> : <h1>Thống kê toàn hệ thống</h1>}
-          <p>{event ? event.name + " · " : ""}Tổng hợp theo ngày bắt đầu phiên, giờ Việt Nam.</p>
+          {event ? <h2>{t.eventHeading}</h2> : <h1>{t.systemHeading}</h1>}
+          <p>
+            {event ? event.name + " · " : ""}
+            {t.scopeNote}
+          </p>
         </div>
         {!!exports.length && (
-          <DownloadButtons
-            links={exports}
-            disabled={busy || !report}
-            errorText="Chưa thể xuất báo cáo."
-          />
+          <DownloadButtons links={exports} disabled={busy || !report} errorText={t.exportError} />
         )}
       </header>
 
@@ -180,7 +203,7 @@ export default function ReportDashboard({
         {event && <input type="hidden" name="tab" value="reports" />}
         {params.has("list") && <input type="hidden" name="list" value={params.get("list") ?? ""} />}
         <label>
-          <span>Từ ngày</span>
+          <span>{t.fromDate}</span>
           <input
             ref={fromRef}
             name="from"
@@ -192,7 +215,7 @@ export default function ReportDashboard({
           />
         </label>
         <label>
-          <span>Đến ngày</span>
+          <span>{t.toDate}</span>
           <input
             name="to"
             type="date"
@@ -201,12 +224,12 @@ export default function ReportDashboard({
           />
         </label>
         <label>
-          <span>{event ? "Phiên" : "Loại sự kiện"}</span>
+          <span>{event ? t.sessionLabel : t.categoryLabel}</span>
           <select
             name={event ? "sessionId" : "categoryId"}
             defaultValue={(event ? filter?.sessionId : filter?.categoryId) ?? ""}
           >
-            <option value="">{event ? "Tất cả phiên" : "Tất cả loại sự kiện"}</option>
+            <option value="">{event ? t.allSessions : t.allCategories}</option>
             {options.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
@@ -215,15 +238,15 @@ export default function ReportDashboard({
           </select>
         </label>
         <label>
-          <span>Nhóm theo</span>
+          <span>{t.groupByLabel}</span>
           <select name="groupBy" defaultValue={filter?.groupBy ?? (event ? "session" : "category")}>
-            <option value="category">Loại sự kiện</option>
-            <option value="event">Sự kiện</option>
-            <option value="session">Phiên</option>
+            <option value="category">{t.groupBy.category}</option>
+            <option value="event">{t.groupBy.event}</option>
+            <option value="session">{t.groupBy.session}</option>
           </select>
         </label>
         <button className="mg-btn mg-primary" type="submit" disabled={busy}>
-          {busy ? "Đang tải…" : "Áp dụng"}
+          {busy ? t.loading : t.apply}
         </button>
         {dateError && (
           <p className="mg-field-error" role="alert" id="rp-date-error">
@@ -236,7 +259,7 @@ export default function ReportDashboard({
         <div className="mg-error" role="alert">
           <p>{error}</p>
           <Link to={"?" + params} reloadDocument className="mg-link">
-            Thử lại
+            {c.retry}
           </Link>
         </div>
       )}
@@ -244,32 +267,32 @@ export default function ReportDashboard({
         <>
           <div className="rp-kpis">
             <section className="mg-card rp-kpi-card" aria-labelledby="rp-kpi-registrations">
-              <h2 id="rp-kpi-registrations">Lượt đăng ký</h2>
-              {registrationRows(displayed.kpis, displayed.groups).map((cells) => (
+              <h2 id="rp-kpi-registrations">{t.registrationsCard}</h2>
+              {registrationRows(displayed.kpis, displayed.groups, tx).map((cells) => (
                 <KpiCells key={cells[0][0]} cells={cells} />
               ))}
             </section>
             <section className="mg-card rp-kpi-card" aria-labelledby="rp-kpi-outcomes">
-              <h2 id="rp-kpi-outcomes">Đánh giá và chứng nhận</h2>
+              <h2 id="rp-kpi-outcomes">{t.outcomesCard}</h2>
               <div className="rp-kpi-side">
-                {outcomeCells(displayed.kpis).map((cell) => (
+                {outcomeCells(displayed.kpis, tx).map((cell) => (
                   <KpiCells key={cell[0]} cells={[cell]} />
                 ))}
               </div>
             </section>
           </div>
-          <div className="mg-table rp-table" role="region" tabIndex={0} aria-label="Bảng tổng hợp">
+          <div className="mg-table rp-table" role="region" tabIndex={0} aria-label={t.summaryTable}>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Nhóm</th>
-                  <th scope="col">Tổng số đăng ký</th>
+                  <th scope="col">{t.colGroup}</th>
+                  <th scope="col">{t.totalRegistrations}</th>
                   {columns.map((status) => (
                     <th scope="col" key={status}>
-                      {labelFor(status)}
+                      {labelFor(status, tx)}
                     </th>
                   ))}
-                  {rowMetrics.map(([label]) => (
+                  {metrics.map(([label]) => (
                     <th scope="col" key={label}>
                       {label}
                     </th>
@@ -281,7 +304,7 @@ export default function ReportDashboard({
                   displayed.groups.map((group) => (
                     <tr key={group.id}>
                       <th scope="row">{group.label}</th>
-                      <td>{number.format(group.total + group.Cancelled)}</td>
+                      <td>{tx.f.number.format(group.total + group.Cancelled)}</td>
                       {columns.map((status) => (
                         <td key={status}>
                           <button
@@ -289,20 +312,24 @@ export default function ReportDashboard({
                             className="mg-link"
                             disabled={busy || !report || group[status] === 0}
                             onClick={() => drill(group.id, status)}
-                            aria-label={`${group.label}, ${labelFor(status)}, ${group[status]} lượt`}
+                            aria-label={t.drillLabel(
+                              group.label,
+                              labelFor(status, tx),
+                              group[status],
+                            )}
                           >
-                            {number.format(group[status])}
+                            {tx.f.number.format(group[status])}
                           </button>
                         </td>
                       ))}
-                      {rowMetrics.map(([label, value]) => (
+                      {metrics.map(([label, value]) => (
                         <td key={label}>{value(group)}</td>
                       ))}
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={columns.length + rowMetrics.length + 2}>Không có dữ liệu.</td>
+                    <td colSpan={columns.length + metrics.length + 2}>{c.noData}</td>
                   </tr>
                 )}
               </tbody>
@@ -327,21 +354,22 @@ function Charts({
   onDrill: (group: number, status: DrillStatus) => void;
   disabled: boolean;
 }) {
+  const { t } = useTx();
   return (
     <div className="rp-charts">
       <section className="mg-card rp-stack rp-status-card">
-        <h2>Lượt theo trạng thái</h2>
+        <h2>{t.statusChartTitle}</h2>
         <StatusChart groups={report.groups} onDrill={onDrill} disabled={disabled} />
       </section>
       <section className="mg-card rp-stack">
-        <h2>Đăng ký mới theo ngày</h2>
+        <h2>{t.trendTitle}</h2>
         <TrendChart trend={report.trend} />
       </section>
     </div>
   );
 }
 
-// ---- Lượt theo trạng thái ----
+// ---- Registrations by status ----
 // Horizontal stacked bars, one row per group, all rows on one scale (report-spec.md mục 4.1).
 // The bar includes Cancelled, which `total` leaves out, so the row total is the sum of the 5 statuses.
 function StatusChart({
@@ -353,7 +381,8 @@ function StatusChart({
   onDrill: (group: number, status: DrillStatus) => void;
   disabled: boolean;
 }) {
-  if (!groups.length) return <p>Không có dữ liệu.</p>;
+  const { t, c, status: statusLabel, f } = useTx();
+  if (!groups.length) return <p>{c.noData}</p>;
   const rowTotal = (group: ReportGroup) =>
     reportStatuses.reduce((sum, status) => sum + group[status], 0);
   const max = Math.max(1, ...groups.map(rowTotal));
@@ -369,12 +398,14 @@ function StatusChart({
         {reportStatuses.map((status) => (
           <li key={status}>
             <i className={"rp-color rp-" + status} aria-hidden="true" />
-            {registrationStatuses[status]}{" "}
-            <strong>{number.format(groups.reduce((sum, group) => sum + group[status], 0))}</strong>
+            {statusLabel[status]}{" "}
+            <strong>
+              {f.number.format(groups.reduce((sum, group) => sum + group[status], 0))}
+            </strong>
           </li>
         ))}
       </ul>
-      <div className="rp-hbars" role="group" aria-label="Biểu đồ cột chồng số lượt theo trạng thái">
+      <div className="rp-hbars" role="group" aria-label={t.stackedChartLabel}>
         {groups.map((group) => {
           const total = rowTotal(group);
           let offset = 0;
@@ -397,8 +428,8 @@ function StatusChart({
                   if (!value) return null;
                   const left = offset;
                   offset += pct(value);
-                  const label = registrationStatuses[status];
-                  const share = percent.format(value / Math.max(1, total));
+                  const label = statusLabel[status];
+                  const share = f.percent.format(value / Math.max(1, total));
                   // Keep the tooltip inside the card near both ends of the axis.
                   const align = left < 15 ? "start" : offset > 85 ? "end" : "center";
                   return (
@@ -409,25 +440,25 @@ function StatusChart({
                       style={{ width: pct(value) + "%" }}
                       disabled={disabled}
                       onClick={() => onDrill(group.id, status)}
-                      aria-label={`${group.label}, ${label}, ${value} lượt, ${share}`}
+                      aria-label={t.segmentLabel(group.label, label, value, share)}
                     >
                       {pct(value) >= 8 && (
                         <span className="rp-hbar-value" aria-hidden="true">
-                          {number.format(value)}
+                          {f.number.format(value)}
                         </span>
                       )}
                       <span className={"rp-hbar-tip rp-tip-" + align} aria-hidden="true">
                         <span>{group.label}</span>
                         <strong>
-                          {label}: {number.format(value)} lượt · {share}
+                          {label}: {t.times(value, f.number.format(value))} · {share}
                         </strong>
-                        {!disabled && <span>Bấm để xem danh sách</span>}
+                        {!disabled && <span>{t.tipHint}</span>}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              <span className="rp-hbar-total">{number.format(total)}</span>
+              <span className="rp-hbar-total">{f.number.format(total)}</span>
             </div>
           );
         })}
@@ -436,20 +467,19 @@ function StatusChart({
           <div className="rp-hbar-ticks">
             {ticks.map((v) => (
               <span key={v} style={{ left: pct(v) + "%" }}>
-                {number.format(v)}
+                {f.number.format(v)}
               </span>
             ))}
           </div>
-          <span className="rp-hbar-total">Tổng</span>
+          <span className="rp-hbar-total">{t.axisTotal}</span>
         </div>
       </div>
     </>
   );
 }
 
-// ---- Đăng ký mới theo ngày ----
+// ---- New registrations per day ----
 const DAY_MS = 86_400_000;
-const weekdays = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const TH = 260;
 const tm = { l: 44, r: 16, t: 14, b: 36 };
 const tph = TH - tm.t - tm.b;
@@ -463,7 +493,8 @@ const fromIndex = (index: number) => new Date(index * DAY_MS);
 const pad = (n: number) => String(n).padStart(2, "0");
 const shortDay = (date: Date) => pad(date.getUTCDate()) + "/" + pad(date.getUTCMonth() + 1);
 const fullDay = (date: Date) => shortDay(date) + "/" + date.getUTCFullYear();
-const longDay = (date: Date) => weekdays[date.getUTCDay()] + ", " + fullDay(date);
+const longDay = (date: Date, weekdays: readonly string[]) =>
+  weekdays[date.getUTCDay()] + ", " + fullDay(date);
 
 // The API only returns days that have registrations; days in between count as 0.
 function fillDays(trend: Report["trend"]) {
@@ -490,6 +521,7 @@ function niceStep(max: number) {
 }
 
 function TrendChart({ trend }: { trend: Report["trend"] }) {
+  const { t, c, f } = useTx();
   const [active, setActive] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   // The SVG is drawn at its real pixel width so axis text keeps its size in narrow cards.
@@ -506,7 +538,7 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
     return () => observer.disconnect();
   }, [hasData]);
   const days = fillDays(trend);
-  if (!days.length) return <p>Không có dữ liệu.</p>;
+  if (!days.length) return <p>{c.noData}</p>;
 
   const total = days.reduce((sum, day) => sum + day.total, 0);
   const peak = days.reduce((best, day) => (day.total > best.total ? day : best));
@@ -560,18 +592,18 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
       </p>
       <dl className="rp-trend-stats">
         <div>
-          <dt>Tổng lượt</dt>
-          <dd>{number.format(total)}</dd>
+          <dt>{t.trendTotal}</dt>
+          <dd>{f.number.format(total)}</dd>
         </div>
         <div>
-          <dt>Ngày cao nhất</dt>
+          <dt>{t.trendPeak}</dt>
           <dd>
-            {number.format(peak.total)} lượt <small>{shortDay(peak.date)}</small>
+            {t.times(peak.total, f.number.format(peak.total))} <small>{shortDay(peak.date)}</small>
           </dd>
         </div>
         <div>
-          <dt>Trung bình / ngày</dt>
-          <dd>{rating.format(total / days.length)}</dd>
+          <dt>{t.trendAverage}</dt>
+          <dd>{f.rating.format(total / days.length)}</dd>
         </div>
       </dl>
       <div className="rp-trend-chart">
@@ -579,7 +611,7 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
           ref={svgRef}
           viewBox={`0 0 ${TW} ${TH}`}
           role="img"
-          aria-label={`Biểu đồ lượt đăng ký mới theo ngày, ${days.length} ngày, tổng ${total} lượt. Dùng phím mũi tên để xem từng ngày.`}
+          aria-label={t.trendChartLabel(days.length, total)}
           tabIndex={0}
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
@@ -598,7 +630,7 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
                 y2={y(v)}
               />
               <text className="rp-trend-tick" x={tm.l - 8} y={y(v) + 4} textAnchor="end">
-                {number.format(v)}
+                {f.number.format(v)}
               </text>
             </g>
           ))}
@@ -609,7 +641,7 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
             textAnchor="middle"
             transform={`rotate(-90 12 ${tm.t + tph / 2})`}
           >
-            Số lượt
+            {t.trendYAxis}
           </text>
           {xTicks.map((i) => (
             <g key={i}>
@@ -653,23 +685,23 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
               top: (y(current.total) / TH) * 100 + "%",
             }}
           >
-            <span>{longDay(current.date)}</span>
-            <strong>{number.format(current.total)} lượt đăng ký</strong>
+            <span>{longDay(current.date, t.weekdays)}</span>
+            <strong>{t.registrationTimes(current.total, f.number.format(current.total))}</strong>
           </div>
         )}
       </div>
       <table className="rp-sr-only">
-        <caption>Lượt đăng ký mới theo ngày</caption>
+        <caption>{t.trendCaption}</caption>
         <thead>
           <tr>
-            <th scope="col">Ngày</th>
-            <th scope="col">Số lượt</th>
+            <th scope="col">{t.trendColDay}</th>
+            <th scope="col">{t.trendColCount}</th>
           </tr>
         </thead>
         <tbody>
           {days.map((day) => (
             <tr key={day.date.getTime()}>
-              <td>{longDay(day.date)}</td>
+              <td>{longDay(day.date, t.weekdays)}</td>
               <td>{day.total}</td>
             </tr>
           ))}
@@ -688,6 +720,8 @@ function DetailDialog({
   error?: string;
   close: URLSearchParams;
 }) {
+  const tx = useTx();
+  const { t, c } = tx;
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const title = useId();
@@ -718,7 +752,7 @@ function DetailDialog({
       }}
     >
       <h2 id={title}>
-        {detail ? detail.group.label + " · " + labelFor(detail.status) : "Chi tiết báo cáo"}
+        {detail ? detail.group.label + " · " + labelFor(detail.status, tx) : t.detailTitle}
       </h2>
       {error && (
         <p className="mg-error" role="alert">
@@ -727,20 +761,15 @@ function DetailDialog({
       )}
       {detail && (
         <>
-          <p>{detail.page.total} lượt đăng ký</p>
-          <div
-            className="mg-table rp-table"
-            role="region"
-            tabIndex={0}
-            aria-label="Các lượt đăng ký"
-          >
+          <p>{t.detailCount(detail.page.total)}</p>
+          <div className="mg-table rp-table" role="region" tabIndex={0} aria-label={t.detailRegion}>
             <table>
               <thead>
                 <tr>
-                  <th>Mã</th>
-                  <th>Người đăng ký</th>
-                  <th>Thời điểm (VN)</th>
-                  <th>Trạng thái</th>
+                  <th>{t.colCode}</th>
+                  <th>{t.colRegistrant}</th>
+                  <th>{t.colTime}</th>
+                  <th>{t.colStatus}</th>
                 </tr>
               </thead>
               <tbody>
@@ -749,22 +778,22 @@ function DetailDialog({
                     <td>{item.code}</td>
                     <td>{item.fullName}</td>
                     <td>{displayDate(item.registeredAt)}</td>
-                    <td>{registrationStatuses[item.status]}</td>
+                    <td>{tx.status[item.status]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <nav className="mg-row-actions rp-pagination" aria-label="Phân trang chi tiết">
+          <nav className="mg-row-actions rp-pagination" aria-label={t.detailPagination}>
             {detail.page.page > 1 && (
               <Link preventScrollReset to={detailPage(detail.page.page - 1)}>
-                Trang trước
+                {t.previousPage}
               </Link>
             )}
-            <span>Trang {detail.page.page}</span>
+            <span>{c.pageN(detail.page.page)}</span>
             {detail.page.page * detail.page.pageSize < detail.page.total && (
               <Link preventScrollReset to={detailPage(detail.page.page + 1)}>
-                Trang sau
+                {t.nextPage}
               </Link>
             )}
           </nav>
@@ -773,11 +802,11 @@ function DetailDialog({
       <div className="mg-dialog-actions">
         {error && (
           <Link to={"?" + params} reloadDocument className="mg-btn">
-            Thử lại
+            {c.retry}
           </Link>
         )}
         <Link to={href} className="mg-btn mg-primary" preventScrollReset>
-          Đóng
+          {t.close}
         </Link>
       </div>
     </dialog>

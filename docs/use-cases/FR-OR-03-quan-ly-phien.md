@@ -17,7 +17,7 @@
 - 2c. Giảm `capacity` dưới số `Confirmed + Attended` → `422` (BR-20).
 - 2d. Sự kiện không ở `Draft`/`Published` → `422 INVALID_STATE`.
 - 2e. Địa điểm không tồn tại hoặc đã xóa → `404` (Tuấn chốt 10/12, giống FR-AD-06 4a).
-- 2f. Đổi `startAt`/`endAt` của phiên đã có lượt `Confirmed`/`Waitlisted`: vẫn lưu, **không** kiểm tra trùng lịch của người đã đăng ký (BR-22 mục 4 chỉ áp dụng lúc đăng ký). Organiser tự báo người đăng ký qua danh sách có email (FR-OR-06) hoặc file XML (FR-OR-13); người tham gia thấy giờ mới ở FR-PA-06 (Tuấn chốt 10/12, review #150). Người bị trùng lịch do đổi giờ dự phiên nào thì phiên đó được check-in; phiên còn lại thành `Absent` khi chốt điểm danh (BR-29). Hệ thống không tự chọn trước (Tuấn chốt 16/12).
+- 2f. Đổi `startAt`/`endAt` của phiên đã có lượt `Confirmed`/`Waitlisted`: vẫn lưu, **không** kiểm tra trùng lịch của người đã đăng ký (BR-22 mục 4 chỉ áp dụng lúc đăng ký). Organiser tự báo người đăng ký qua danh sách có email (FR-OR-06) hoặc file XML (FR-OR-13); người tham gia thấy giờ mới ở FR-PA-06 (Tuấn chốt 10/12, review #150).
 - 4a. Phiên đã có lượt đăng ký (kể cả đã hủy) → `409` (BR-21).
 
 ## Dữ liệu

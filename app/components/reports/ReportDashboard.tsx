@@ -690,23 +690,26 @@ function TrendChart({ trend }: { trend: Report["trend"] }) {
           </div>
         )}
       </div>
-      <table className="rp-sr-only">
-        <caption>{t.trendCaption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t.trendColDay}</th>
-            <th scope="col">{t.trendColCount}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.date.getTime()}>
-              <td>{longDay(day.date, t.weekdays)}</td>
-              <td>{day.total}</td>
+      {/* A table is never smaller than its rows, so the wrapper hides it (else ~25 px a day of page length). */}
+      <div className="rp-sr-only">
+        <table>
+          <caption>{t.trendCaption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.trendColDay}</th>
+              <th scope="col">{t.trendColCount}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.date.getTime()}>
+                <td>{longDay(day.date, t.weekdays)}</td>
+                <td>{day.total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

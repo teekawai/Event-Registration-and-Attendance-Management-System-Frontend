@@ -2,7 +2,7 @@
 
 - **Actor:** Organiser, Admin
 - **Tiền điều kiện:** Sự kiện thuộc Organiser này.
-- **Quy tắc liên quan:** [BR-13](../01-business-rules.md), [BR-14](../01-business-rules.md), [BR-15](../01-business-rules.md), [BR-16](../01-business-rules.md)
+- **Quy tắc liên quan:** [BR-13](../01-business-rules.md), [BR-14](../01-business-rules.md), [BR-15](../01-business-rules.md), [BR-16](../01-business-rules.md), [BR-29](../01-business-rules.md)
 - **Quyền:** Organiser own (sự kiện có `organiser_id` = mình), Admin. Xem [ma trận quyền](../00-overview.md#7-ma-trận-phân-quyền-đề-xuất).
 
 ## Luồng chính
@@ -10,7 +10,8 @@
 2. Organiser bấm nút (ví dụ "Công bố"); với "Hủy sự kiện" phải nhập lý do.
 3. BE kiểm tra điều kiện chuyển, đổi trạng thái và ghi `event_status_history` trong 1 transaction (BR-14).
 4. Nếu chuyển sang `Cancelled`: mọi lượt `Confirmed`/`Waitlisted` chuyển `Cancelled` trong cùng transaction (BR-16).
-5. Organiser xem tab Lịch sử trạng thái (mới nhất trước).
+5. Nếu chuyển sang `Completed`: mọi lượt `Confirmed` còn lại chuyển `Absent` trong cùng transaction, mỗi lượt 1 dòng lịch sử (`changed_by` = người chuyển, note "Tự chốt điểm danh khi hoàn tất sự kiện"); lượt `Waitlisted` giữ nguyên. Dòng lịch sử sự kiện ghi thêm số lượt đã chốt (BR-29).
+6. Organiser xem tab Lịch sử trạng thái (mới nhất trước).
 
 ## Luồng thay thế / lỗi
 - 3a. `Draft → Published` khi chưa có phiên hoặc hạn đăng ký đã qua → `422 INVALID_STATE`.
@@ -73,4 +74,5 @@ Lỗi:
 ## Tiêu chí chấp nhận
 - [ ] Given sự kiện `Draft` không có phiên, When công bố, Then `422`
 - [ ] Given sự kiện `Published` có 10 `Confirmed` + 3 `Waitlisted`, When hủy, Then cả 13 lượt thành `Cancelled` và mỗi lượt có 1 dòng lịch sử note "Sự kiện bị hủy"
+- [ ] Given sự kiện `RegistrationClosed` đã qua `endAt` còn 3 `Confirmed`, When chuyển `Completed`, Then 3 lượt thành `Absent`, mỗi lượt 1 dòng lịch sử note "Tự chốt điểm danh khi hoàn tất sự kiện" (BR-29)
 - [ ] Given sự kiện chuyển `Published`, Then khách thấy sự kiện ở trang công khai (BR-15)

@@ -15,6 +15,7 @@
 ## Luồng thay thế / lỗi
 - 1a. Phiên chưa kết thúc → `422 INVALID_STATE`; nút bị disable trên FE.
 - 1b. Bấm lại lần 2 → `markedAbsent = 0`, không lỗi.
+- 1c. Nếu Staff không chốt, khi Organiser chuyển sự kiện sang `Completed` các lượt `Confirmed` còn lại tự thành `Absent` (BR-29, FR-OR-02).
 
 ## Dữ liệu
 Không có dữ liệu nhập.

@@ -28,6 +28,8 @@ export type RequestOptions = {
   anonymous?: boolean;
   // When the session can no longer be refreshed: redirect to /login (FR-CM-02, default) or throw a 401 error.
   onExpired?: "redirect" | "error";
+  // Browser IP sent as X-Forwarded-For, so the API rate limit of #1/#2 counts per user, not per FE server.
+  forwardedFor?: string | null;
 };
 
 export type ApiFile = { body: Uint8Array; type: string; name: string };
@@ -52,6 +54,13 @@ export function toPage<T, U = T>(
     page: result.page,
     pageSize: result.pageSize,
   };
+}
+
+// Browser IP of a request behind Caddy: Caddy replaces any client-sent X-Forwarded-For with the real address.
+// Without Caddy (local dev) there is no header and the API sees the FE server address.
+export function clientIp(request: Request): string | null {
+  const last = request.headers.get("X-Forwarded-For")?.split(",").pop()?.trim();
+  return last || null;
 }
 
 export function buildUrl(path: string, query?: Query) {
@@ -185,6 +194,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
       body = JSON.stringify(options.json);
     }
     if (token) headers.set("Authorization", "Bearer " + token);
+    if (options.forwardedFor) headers.set("X-Forwarded-For", options.forwardedFor);
     const method = options.method ?? (body ? "POST" : "GET");
     return send(url, { method, headers, body }, options.signal, options.timeoutMs);
   };

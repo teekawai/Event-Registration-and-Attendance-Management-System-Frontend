@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManagementError } from "../management/contracts";
-import { api, apiFile, networkMessage, problemError, toPage } from "./client.server";
+import { api, apiFile, clientIp, networkMessage, problemError, toPage } from "./client.server";
 import { newRequestState, pagePath, runWithRequestState, type Tokens } from "./tokens.server";
 
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -274,5 +274,21 @@ describe("helpers", () => {
       "/events/3?session=5",
     );
     expect(pagePath(new Request("http://fe/_root.data"))).toBe("/");
+  });
+
+  it("reads the browser IP set by Caddy, keeping the last hop", () => {
+    const ip = (value?: string) =>
+      clientIp(
+        new Request("http://fe/login", value ? { headers: { "X-Forwarded-For": value } } : {}),
+      );
+    expect(ip("203.0.113.10")).toBe("203.0.113.10");
+    expect(ip("10.0.0.1, 203.0.113.10")).toBe("203.0.113.10");
+    expect(ip()).toBeNull();
+  });
+
+  it("maps the rate limit to a message in English (429)", () => {
+    expect(
+      problemError(429, { code: "TOO_MANY_REQUESTS", title: "x" } as never, "en").message,
+    ).toBe("Too many attempts, please try again in a few minutes.");
   });
 });

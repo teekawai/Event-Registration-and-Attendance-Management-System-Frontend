@@ -56,6 +56,7 @@ const vi = {
     404: "Không tìm thấy dữ liệu yêu cầu.",
     409: "Dữ liệu bị trùng hoặc đang được sử dụng.",
     422: "Thao tác không hợp lệ với trạng thái hiện tại.",
+    429: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
   } as Record<number, string>,
   // Only English maps codes: the Backend message is already Vietnamese.
   codeMessages: {} as Record<string, string>,
@@ -133,6 +134,7 @@ const en = {
     404: "The requested data was not found.",
     409: "The data is duplicated or still in use.",
     422: "This action is not valid for the current status.",
+    429: "Too many attempts, please try again in a few minutes.",
   } as Record<number, string>,
   // Backend `code` values from api-contract.md mục 1.4.
   codeMessages: {
@@ -148,6 +150,7 @@ const en = {
     INVALID_STATE: "This action is not valid for the current status.",
     REGISTRATION_CLOSED: "Registration is not open for this event.",
     CHECKIN_NOT_ALLOWED: "This registration cannot be checked in.",
+    TOO_MANY_REQUESTS: "Too many attempts, please try again in a few minutes.",
   } as Record<string, string>,
   serverFallback: "The server could not process the request.",
   filters: "Filters",

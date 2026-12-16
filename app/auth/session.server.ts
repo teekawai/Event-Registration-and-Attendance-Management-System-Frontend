@@ -1,5 +1,5 @@
 import { createCookie, data, redirect } from "react-router";
-import { api } from "../api/client.server";
+import { api, clientIp } from "../api/client.server";
 import { apiUrl, dataMode } from "../api/config.server";
 import {
   isTokens,
@@ -209,6 +209,7 @@ export async function signIn(
       method: "POST",
       json: { email, password },
       anonymous: true,
+      forwardedFor: clientIp(request),
     });
     return await begin(request, auth);
   } catch (error) {
@@ -231,6 +232,7 @@ export async function signUp(
     const auth = await api<AuthResponse>("/auth/register", {
       method: "POST",
       anonymous: true,
+      forwardedFor: clientIp(request),
       json: {
         fullName: input.fullName,
         email: input.email,

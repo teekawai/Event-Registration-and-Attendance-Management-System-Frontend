@@ -284,4 +284,36 @@ describe("sign-in and sign-up failures", () => {
       phone: null,
     });
   });
+
+  it("forwards the browser IP and shows the rate limit message (429)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          status: 429,
+          code: "TOO_MANY_REQUESTS",
+          title: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+          errors: null,
+        },
+        429,
+      ),
+    );
+    const login = new Request("http://fe/login", {
+      headers: { "X-Forwarded-For": "203.0.113.10" },
+    });
+    expect(await inSession(() => signIn(login, "lan@example.com", "sai12345"))).toEqual({
+      status: 429,
+      message: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
+    });
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Forwarded-For")).toBe(
+      "203.0.113.10",
+    );
+  });
+
+  it("does not invent an X-Forwarded-For without a proxy (local dev)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ status: 409, code: "CONFLICT", title: "Email đã được sử dụng." }, 409),
+    );
+    await inSession(() => signUp(page(), input));
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Forwarded-For")).toBeNull();
+  });
 });

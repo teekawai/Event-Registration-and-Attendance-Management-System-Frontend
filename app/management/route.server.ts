@@ -53,6 +53,9 @@ export async function loadRegion<T>(work: Promise<T>) {
 // FR-OR-04 bước 4, FR-OR-05, A4, BR-08: the activation code is shown once, with how to use it.
 export function assignMessage(email: string, result: ExecuteResult, lang: Lang = defaultLang) {
   const t = management[lang];
+  // BR-08 (chốt 16/12): an inactive account invited by another organiser gets no new code.
+  if (!result.activationCode && result.isActivated === false)
+    return [t.assigned(email), t.codeNotReissued].join(" ");
   if (!result.activationCode) return t.eventUpdated;
   return [
     result.accountCreated ? t.assignedCreated(email) : t.assigned(email),

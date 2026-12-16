@@ -42,8 +42,14 @@ export type EventDetail = { event: Event; sessions: Session[]; staff: User[]; hi
 export type AssignedSession = Pick<Session, "id" | "title" | "startAt" | "endAt"> & { eventName: string };
 export type AccountInput = { fullName: string; email: string; password: string; organization: string; phone: string };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
-// `activationCode` is returned once when assigning a not yet activated account (FR-OR-04/05, BR-08).
-export type ExecuteResult = { id?: number; accountCreated?: boolean; activationCode?: string | null };
+// `activationCode` is returned once when assigning a not yet activated account (FR-OR-04/05, BR-08);
+// `isActivated = false` without a code means the code was not reissued (another organiser invited the person).
+export type ExecuteResult = {
+  id?: number;
+  accountCreated?: boolean;
+  activationCode?: string | null;
+  isActivated?: boolean;
+};
 
 export type Command =
   | { kind: "createOrganiser"; input: AccountInput }

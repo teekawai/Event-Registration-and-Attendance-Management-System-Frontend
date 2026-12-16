@@ -195,7 +195,9 @@ const vi = {
     `Báo người này vào trang Đăng ký, nhập đúng email ${email} và mã trên để kích hoạt tài khoản.`,
   oldCodeVoid: "Mã cũ của tài khoản này không còn dùng được.",
   codeShownOnce:
-    "Mã chỉ hiển thị một lần. Nếu người này làm mất mã, hãy gỡ rồi gán lại để nhận mã mới.",
+    "Mã chỉ hiển thị một lần. Nếu người này làm mất mã, hãy gỡ rồi gán lại để nhận mã mới, hoặc nhờ Admin cấp lại.",
+  codeNotReissued:
+    "Người này đã nhận mã từ lời mời trước. Nếu mất mã, nhờ nhà tổ chức đã mời hoặc Admin cấp lại.",
 };
 
 const en = {
@@ -381,7 +383,9 @@ const en = {
     `Ask this person to open the Sign up page and enter exactly the email ${email} and the code above to activate the account.`,
   oldCodeVoid: "The previous code of this account no longer works.",
   codeShownOnce:
-    "The code is shown only once. If this person loses it, remove their assignment and assign them again to get a new code.",
+    "The code is shown only once. If this person loses it, remove their assignment and assign them again to get a new code, or ask an Admin to reissue it.",
+  codeNotReissued:
+    "This person already received a code from an earlier invitation. If it is lost, ask the organiser who invited them or an Admin to issue a new one.",
 } satisfies typeof vi;
 
 export default { vi, en };

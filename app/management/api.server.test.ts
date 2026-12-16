@@ -357,7 +357,12 @@ describe("execute", () => {
       },
     });
     expect(calls()[0].url.pathname).toBe("/api/sessions/11/speakers");
-    expect(result).toEqual({ id: 52, accountCreated: true, activationCode: "R3HD8WNZ" });
+    expect(result).toEqual({
+      id: 52,
+      accountCreated: true,
+      activationCode: "R3HD8WNZ",
+      isActivated: false,
+    });
   });
 
   it("sends organiserId only for Admin and empty dates as null", async () => {

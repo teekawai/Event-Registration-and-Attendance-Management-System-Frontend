@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Link, Outlet } from "react-router";
 import LanguageSwitch from "../components/sharedcomponents/LanguageSwitch";
 import common from "../i18n/messages/common";
 import { useT } from "../i18n/useT";
@@ -11,7 +11,7 @@ export default function AuthLayout() {
       <div className="auth-shell">
         <section className="auth-column">
           <div className="auth-top">
-            <div className="auth-brand"><span aria-hidden="true">S</span> SEvent</div>
+            <Link to="/events" className="auth-brand"><span aria-hidden="true">S</span> SEvent</Link>
             <LanguageSwitch />
           </div>
           <Outlet />

@@ -19,6 +19,7 @@ const vi = {
   hide: "Ẩn",
   loggingIn: "Đang đăng nhập…",
   noAccount: "Chưa có tài khoản?",
+  browseEvents: "Xem sự kiện không cần đăng nhập",
   // Register page
   registerHeading: "Đăng ký tham gia",
   registerIntro: "Tạo tài khoản để đăng ký các phiên sự kiện.",
@@ -65,6 +66,7 @@ const en = {
   hide: "Hide",
   loggingIn: "Logging in…",
   noAccount: "Don't have an account?",
+  browseEvents: "Browse events without signing in",
   registerHeading: "Sign up",
   registerIntro: "Create an account to register for event sessions.",
   fullName: "Full name",

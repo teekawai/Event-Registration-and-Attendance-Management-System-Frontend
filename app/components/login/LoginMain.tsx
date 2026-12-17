@@ -45,6 +45,7 @@ export default function LoginMain() {
         </div>
       </Form>
       <p className="auth-switch">{t.noAccount} <Link to="/register">{t.registerHeading}</Link></p>
+      <p className="auth-switch"><Link to="/events">{t.browseEvents}</Link></p>
     </div>
   );
 }

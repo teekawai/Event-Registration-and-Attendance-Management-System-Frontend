@@ -52,4 +52,4 @@ Lỗi: sự kiện của Organiser khác → `403`; không tồn tại → `404`
 ## Tiêu chí chấp nhận
 - [ ] Given người có 0 lượt `Attended` trong sự kiện `Completed`, Then chưa đủ điều kiện
 - [ ] Given người có 1 `Attended` + 1 `Waitlisted`, Then chỉ lượt Attended được tính (Waitlisted không tính, BR-34)
-- [ ] Given người còn 1 lượt `Confirmed` chưa chốt điểm danh, Then lượt đó tính như vắng (BR-34)
+- [ ] Given sự kiện `Completed`, Then không còn lượt `Confirmed` nào; lượt chưa check-in đã tự thành `Absent` và không tính là có mặt (BR-29, BR-34)

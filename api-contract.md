@@ -131,7 +131,7 @@ Response:
 | 18 | POST | `/events` | Admin tạo sự kiện `Draft` và gán Organiser |
 | 19 | PUT | `/events/{id}` | Sửa thông tin sự kiện |
 | 20 | DELETE | `/events/{id}` | Xóa sự kiện `Draft` |
-| 21 | POST | `/events/{id}/status` | Chuyển trạng thái sự kiện |
+| 21 | POST | `/events/{id}/status` | Chuyển trạng thái sự kiện (sang `Completed` thì lượt `Confirmed` còn lại tự thành `Absent`) |
 | 22 | GET | `/events/{id}/status-history` | Lịch sử đổi trạng thái sự kiện |
 | **Sessions** ||||
 | 23 | GET | `/events/{eventId}/sessions` | Danh sách phiên của sự kiện |

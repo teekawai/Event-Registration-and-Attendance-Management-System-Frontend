@@ -41,7 +41,7 @@ Sơ đồ trạng thái sự kiện:
 |---|---|---|
 | Draft | Published | Có ít nhất 1 phiên; `registration_deadline` còn ở tương lai. *(đề xuất)* |
 | Published | RegistrationClosed | Bất kỳ lúc nào. |
-| RegistrationClosed | Completed | Thời điểm hiện tại ≥ `end_at` của sự kiện. |
+| RegistrationClosed | Completed | Thời điểm hiện tại ≥ `end_at` của sự kiện. Tự chốt điểm danh: mọi lượt `Confirmed` còn lại chuyển `Absent` (BR-29). |
 | Draft, Published, RegistrationClosed | Cancelled | Bắt buộc nhập lý do (`note`). |
 
 Mọi chuyển trạng thái khác (ví dụ `Published → Draft`, `Completed → bất kỳ`) đều bị từ chối với `422 INVALID_STATE`.
@@ -92,8 +92,8 @@ Sơ đồ trạng thái lượt đăng ký:
   - Cửa sổ check-in: từ 30 phút trước `start_at` đến `end_at` của phiên.
   - Kết quả: trạng thái `Attended`, `check_in_at` = thời điểm hiện tại, lịch sử ghi Staff thực hiện.
   - Staff không check-in (kể cả sửa vắng → có mặt) lượt đăng ký của chính mình → `422 CHECKIN_NOT_ALLOWED`.
-- **BR-29** Chốt điểm danh (FR-ST-04): chỉ sau `end_at` của phiên. Mọi lượt `Confirmed` của phiên chuyển sang `Absent` (ghi lịch sử). Bấm lại nhiều lần không gây lỗi (lần sau không còn lượt `Confirmed` nào). *(đề xuất)*
-- **BR-30** Sửa nhầm vắng → có mặt: Staff check-in được lượt `Absent` (chuyển `Absent → Attended`) khi sự kiện chưa `Completed`, bắt buộc nhập ghi chú. Sau khi sự kiện `Completed`, dữ liệu điểm danh bị khóa. *(đề xuất)*
+- **BR-29** Chốt điểm danh (FR-ST-04): chỉ sau `end_at` của phiên. Mọi lượt `Confirmed` của phiên chuyển sang `Absent` (ghi lịch sử). Bấm lại nhiều lần không gây lỗi (lần sau không còn lượt `Confirmed` nào). Khi sự kiện chuyển sang `Completed`, mọi lượt `Confirmed` còn lại của sự kiện cũng tự chuyển `Absent` (không cần Staff chốt; `changed_by` = người chuyển trạng thái, note = "Tự chốt điểm danh khi hoàn tất sự kiện"), trong cùng transaction với việc đổi trạng thái; lượt `Waitlisted` không đổi. Điều kiện "sau `end_at` của phiên" luôn thỏa vì `Completed` chỉ đạt được từ `end_at` của sự kiện và mọi phiên nằm trong sự kiện (BR-18). *(đề xuất; Tuấn chốt 16/12)*
+- **BR-30** Sửa nhầm vắng → có mặt: Staff check-in được lượt `Absent` (chuyển `Absent → Attended`) khi sự kiện chưa `Completed`, bắt buộc nhập ghi chú. Sau khi sự kiện `Completed`, dữ liệu điểm danh bị khóa, kể cả các lượt vừa tự chuyển `Absent` khi hoàn tất sự kiện (BR-29). *(đề xuất)*
 
 ## 6. Đánh giá
 - **BR-31** Chỉ người có lượt đăng ký `Attended` ở phiên mới gửi được đánh giá, trước khi sự kiện `Cancelled`. Mỗi lượt đăng ký tối đa 1 đánh giá; **không sửa, không xóa**. *(đề xuất)*
@@ -105,7 +105,7 @@ Sơ đồ trạng thái lượt đăng ký:
   tỷ lệ = số lượt Attended / số lượt (Confirmed + Attended + Absent) × 100
   ```
   tính trên các phiên của sự kiện. Lượt `Waitlisted` (chưa từng được vào) và `Cancelled` **không** tính. Người chỉ có lượt `Waitlisted`/`Cancelled` thì không thuộc danh sách xét. Tỷ lệ không lưu vào DB, tính khi xét.
-- **BR-34** Đủ điều kiện nhận chứng nhận khi: sự kiện `Completed` và người đó có ít nhất 1 lượt `Attended`. Lượt còn `Confirmed` (chưa chốt điểm danh) không được tính là có mặt. Người chỉ có lượt `Waitlisted`/`Cancelled` không thuộc danh sách xét.
+- **BR-34** Đủ điều kiện nhận chứng nhận khi: sự kiện `Completed` và người đó có ít nhất 1 lượt `Attended`. Sau `Completed` không còn lượt `Confirmed` nào (BR-29). Người chỉ có lượt `Waitlisted`/`Cancelled` không thuộc danh sách xét.
 - **BR-35** Cấp chứng nhận (FR-OR-11): chỉ khi sự kiện `Completed`; cấp cho mọi người đủ điều kiện mà chưa có chứng nhận; mỗi người tối đa 1 chứng nhận / sự kiện (DB có unique). Trả về số chứng nhận vừa cấp. Chứng nhận đã cấp không bị thu hồi (FR-OR-12 đã bỏ).
 - **BR-36** Trang chứng nhận hiển thị: nội dung "đã tham gia sự kiện", họ tên, tên sự kiện, đơn vị tổ chức, thời gian sự kiện, ngày cấp, số chứng nhận `SEV-{năm}-{id 6 chữ số}` (ví dụ `SEV-2026-000123`). Không hiển thị tỷ lệ tham dự hay số buổi. Chỉ chủ chứng nhận, Organiser của sự kiện và Admin xem được.
 

@@ -28,7 +28,7 @@
 | AI-HIEN-006 | Nguyễn Minh Hiển | Duyệt danh sách điểm lệch. | Đồng ý cho sửa. | P006-2. | Chưa kiểm tra độc lập ngoài review PR #45. |
 | AI-HIEN-007 | Nguyễn Minh Hiển | Tự chạy tạo issue, đổi tên nhánh, push, mở PR. | Thấy chuỗi PR rối, yêu cầu làm lại. | P007-6 đến P007-13, P010-2. | — |
 | AI-HIEN-008 | Nguyễn Minh Hiển | Tự thử ứng dụng trên trình duyệt. | Không báo lỗi; hỏi lại nguồn gốc mật khẩu. | P008-1, P008-2. | — |
-| AI-HIEN-009 | Nguyễn Minh Hiển | Đọc bảng thay đổi màn hình, chất vấn thay đổi tự ý. | AI bổ sung docs theo yêu cầu. | P009-3, P009-5. | Chưa ghi nhận Hiển đọc lại mục docs mới. |
+| AI-HIEN-009 | Nguyễn Minh Hiển | Đọc bảng thay đổi màn hình, chất vấn thay đổi tự ý. | AI bổ sung docs theo yêu cầu. | P009-3, P009-5. | Hiển đọc lại mục docs mới. |
 | AI-HIEN-010 | Nguyễn Minh Hiển | Chạy các bước gộp PR. | PR #45 được TooLeizy merge. | P010-3 đến P010-5; PR #45. | — |
 | AI-HIEN-011 | Nguyễn Minh Hiển | Tiếp tục test trên máy. | Không có phản hồi lỗi. | P011-1. | — |
 | AI-HIEN-012 | Nguyễn Minh Hiển | Tự thiết kế và duyệt giao diện. | Giữ bản của mình. | P012-2, P014-1. | Thống nhất với nhóm về FR-AD-08. |
